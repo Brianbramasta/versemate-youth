@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 // Batas pemanggilan Gemini dan ukuran cache per proses server.
-const RATE_LIMIT = 10;
+const RATE_LIMIT = 20;
 const WINDOW_MS = 60_000;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 150;
