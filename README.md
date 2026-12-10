@@ -1,8 +1,8 @@
-# 📖 VerseMate Youth — AI-Powered Contextual Bible Verse Finder
+# 📖 VerseMate Youth - AI-Powered Contextual Bible Verse Finder
 
 **VerseMate Youth** adalah aplikasi web ringan berbasis AI yang membantu generasi muda menemukan ayat Alkitab (Terjemahan Baru) yang relevan dengan pergumulan sehari-hari menggunakan bahasa natural, lengkap dengan konteks singkat dan ilustrasi praktis yang *relatable*.
 
-🔗 **Live Demo:** [https://vercel.app](https://vercel.app) *(Ganti dengan URL Vercel Anda)*
+🔗 **Live Demo:** [https://versemate-youth.vercel.app/](https://versemate-youth.vercel.app/) 
 
 ---
 
@@ -20,12 +20,13 @@ Aplikasi Alkitab konvensional umumnya hanya mendukung pencarian berbasis kata ku
 
 ## 🏗️ Arsitektur & Keputusan Teknis
 
-Untuk menjaga performa tetap cepat, akurat, dan aman di lingkungan *serverless* Vercel, aplikasi ini menerapkan beberapa pola arsitektur berikut:
+Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan tahan terhadap *timeout* di lingkungan *serverless* Vercel, aplikasi ini menerapkan beberapa pola arsitektur berikut:
 
 1. **Hybrid AI + Local JSON Lookup (Zero External Latency):**
    * Gemini API berperan memahami konteks bahasa pengguna dan mengembalikan metadata referensi terstruktur (`testament`, `book_slug`, `chapter`, `verse`) menggunakan fitur **Structured Outputs (`responseSchema`)** dengan `temperature: 0.5`.
    * Server Next.js (`app/api/search-verse/route.ts`) memvalidasi respons AI menggunakan *type guard* ketat, lalu membaca dataset JSON lokal (`lib/pl/*.json` dan `lib/pb/*.json`) secara *asynchronous* (`node:fs/promises`) untuk menarik teks ayat asli (mendukung ayat tunggal maupun rentang ayat seperti `6-7`).
-2. **Resilience, Rate Limiting & Quota Protection:**
+2. **Resilience, Caching & Quota Protection:**
+   * **Server-Side In-Memory Caching:** Menyimpan hasil kueri yang telah dinormalisasi ke dalam `Map` di memori server (TTL 12 jam, kapasitas maksimal 150 entri FIFO, dilengkapi header diagnostik `X-Cache: HIT/MISS`) sehingga permintaan berulang atau klik *Quick Prompts* dilayani dalam 0 ms tanpa memotong kuota AI.
    * **Automatic Model Fallback:** Jika model utama (`gemini-2.5-flash`) terkena *rate limit* (`429`), sistem otomatis beralih ke model cadangan (`gemini-2.5-flash-lite`) serta mendukung opsi kunci API cadangan (`GEMINI_FALLBACK_API_KEY`).
    * **Server-Side IP Rate Limiting:** Menggunakan *sliding-window* berbasis `Map` di memori server untuk membatasi maksimal **10 permintaan per menit per IP** guna mencegah penyalahgunaan kuota API.
    * **Client-Side Request Guard:** Menggunakan `useRef` (`requestInProgress`) dan batas input 250 karakter (divalidasi di *client* dan *server*) untuk mencegah pengiriman *request* ganda.
