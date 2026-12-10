@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  outputFileTracingIncludes: {
+    "/api/search-verse": ["./lib/**/*.json"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
