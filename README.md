@@ -6,10 +6,10 @@
 
 ---
 
-## 💡 Latar Belakang Masalah
+## Latar Belakang Masalah
 Aplikasi Alkitab konvensional umumnya hanya mendukung pencarian berbasis kata kunci persis (*exact keyword match*), sementara renungan umum sering kali menggunakan bahasa teologis yang kaku. Anak muda yang sedang mengalami pergumulan spesifik (seperti *overthinking* masa depan, tekanan pekerjaan/kuliah, atau rasa kesepian) membutuhkan referensi firman yang cepat, empatik, dan mudah dipahami konteksnya.
 
-## ✨ Fitur Utama
+## Fitur Utama
 * **Natural Language Search:** Pengguna cukup mengetikkan situasi atau perasaan mereka (maksimal 250 karakter) dengan bahasa sehari-hari.
 * **100% Verified Terjemahan Baru (TB) Text:** Menggabungkan kecerdasan kontekstual LLM dengan *lookup* dataset JSON Alkitab lokal (66 kitab di `lib/pl` dan `lib/pb`) sehingga teks ayat terjamin akurat kata per kata tanpa halusinasi AI.
 * **Konteks & Ilustrasi Praktis:** Setiap rekomendasi menyajikan tepat 3 kartu ayat yang dilengkapi ringkasan konteks dan analogi kehidupan sehari-hari.
@@ -18,7 +18,7 @@ Aplikasi Alkitab konvensional umumnya hanya mendukung pencarian berbasis kata ku
 
 ---
 
-## 🏗️ Arsitektur & Keputusan Teknis
+## Arsitektur & Keputusan Teknis
 
 Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan tahan terhadap *timeout* di lingkungan *serverless* Vercel, aplikasi ini menerapkan beberapa pola arsitektur berikut:
 
@@ -34,7 +34,7 @@ Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan taha
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 * **Framework:** Next.js (App Router) & TypeScript
 * **Styling:** Tailwind CSS & Custom SVG Icons
 * **AI Engine:** Google Gemini API (`@google/genai`)
@@ -43,7 +43,7 @@ Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan taha
 
 ---
 
-## 🚀 Cara Menjalankan di Lokal
+## Cara Menjalankan di Lokal
 
 1. **Clone repositori ini:**
    ```bash
