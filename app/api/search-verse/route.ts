@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+// Batas pemanggilan Gemini dan ukuran cache per proses server.
 const RATE_LIMIT = 10;
 const WINDOW_MS = 60_000;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -10,7 +11,8 @@ const MAX_CACHE_ENTRIES = 150;
 const CACHE_VERSION = "verse-search-v1";
 const PRIMARY_MODEL = "gemini-2.5-flash";
 const requestsByIp = new Map<string, number[]>();
-type VerseResponse = {
+
+type VerseData = {
   verses: {
     reference: string;
     text: string;
@@ -18,9 +20,10 @@ type VerseResponse = {
     practical_illustration: string;
   }[];
 };
-const verseCache = new Map<string, { value: VerseResponse; expiresAt: number }>();
-const inFlightRequests = new Map<string, Promise<VerseResponse>>();
+const verseCache = new Map<string, { value: VerseData; expiresAt: number }>();
+const inFlightRequests = new Map<string, Promise<VerseData>>();
 
+// Memetakan ID kitab yang valid ke dataset lokal dan nama tampilannya.
 const BIBLE_BOOKS: Record<string, { testament: "pl" | "pb"; name: string }> = {
   kejadian: { testament: "pl", name: "Kejadian" },
   keluaran: { testament: "pl", name: "Keluaran" },
@@ -98,6 +101,7 @@ type GeneratedVerse = {
   practical_illustration: string;
 };
 
+// Membatasi bentuk respons Gemini dan pilihan slug kitab ke daftar yang didukung.
 const verseSchema = {
   type: Type.OBJECT,
   properties: {
@@ -125,6 +129,7 @@ const verseSchema = {
   required: ["verses"],
 };
 
+// Meminta tiga rekomendasi ringkas dari Gemini dalam format JSON terstruktur.
 function generateVerses(ai: GoogleGenAI, model: string, query: string) {
   return ai.models.generateContent({
     model,
@@ -140,6 +145,7 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
   });
 }
 
+// Menyamakan format kueri serupa lalu membuat hash agar teks asli tidak disimpan sebagai cache key.
 function normalizeCacheKey(query: string): string {
   const normalizedQuery = query.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
   return createHash("sha256")
@@ -147,7 +153,8 @@ function normalizeCacheKey(query: string): string {
     .digest("hex");
 }
 
-function getCachedVerses(key: string, now: number): VerseResponse | undefined {
+// Mengambil cache yang masih berlaku dan memperbarui urutannya untuk kebijakan LRU.
+function getCachedVerses(key: string, now: number): VerseData | undefined {
   const entry = verseCache.get(key);
   if (!entry) return undefined;
   if (entry.expiresAt <= now) {
@@ -160,7 +167,8 @@ function getCachedVerses(key: string, now: number): VerseResponse | undefined {
   return entry.value;
 }
 
-function setCachedVerses(key: string, value: VerseResponse, now: number) {
+// Menyimpan respons sukses dengan TTL dan menjaga cache tetap di bawah batas ukuran.
+function setCachedVerses(key: string, value: VerseData, now: number) {
   verseCache.delete(key);
   while (verseCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = verseCache.keys().next().value;
@@ -170,6 +178,7 @@ function setCachedVerses(key: string, value: VerseResponse, now: number) {
   verseCache.set(key, { value, expiresAt: now + CACHE_TTL_MS });
 }
 
+// Mendeteksi error kuota Gemini agar model cadangan dapat digunakan.
 function isRateLimitError(error: unknown): boolean {
   return (
     error !== null &&
@@ -179,6 +188,7 @@ function isRateLimitError(error: unknown): boolean {
   );
 }
 
+// Menolak keluaran terstruktur yang tidak valid sebelum mencari dataset lokal.
 function isVerseResult(value: unknown): value is {
   verses: GeneratedVerse[];
 } {
@@ -200,6 +210,7 @@ function isVerseResult(value: unknown): value is {
   );
 }
 
+// Memastikan file JSON Alkitab memiliki struktur utama yang diharapkan.
 function isBibleBookFile(value: unknown, bookSlug: string): value is {
   book: string;
   chapters: Record<string, unknown>;
@@ -216,6 +227,7 @@ function isBibleBookFile(value: unknown, bookSlug: string): value is {
   );
 }
 
+// Mengambil teks ayat dari dataset lokal berdasarkan referensi pilihan model.
 async function getLocalBibleVerse(verse: GeneratedVerse) {
   const book = BIBLE_BOOKS[verse.book_slug];
   if (!book) {
@@ -275,6 +287,7 @@ async function getLocalBibleVerse(verse: GeneratedVerse) {
   };
 }
 
+// Membatasi pemanggilan Gemini per IP; cache hit tidak mengurangi jatah ini.
 function isRateLimited(ip: string, now: number): boolean {
   const recentRequests = (requestsByIp.get(ip) ?? []).filter(
     (timestamp) => now - timestamp < WINDOW_MS,
@@ -299,6 +312,7 @@ function isRateLimited(ip: string, now: number): boolean {
   return false;
 }
 
+// Memvalidasi request, melayani cache atau proses serentak, lalu memanggil Gemini saat cache miss.
 export async function POST(request: Request) {
   let body: unknown;
 
@@ -324,7 +338,10 @@ export async function POST(request: Request) {
   const cacheKey = normalizeCacheKey(query);
   const cachedResult = getCachedVerses(cacheKey, Date.now());
   if (cachedResult) {
-    return Response.json(cachedResult, { headers: { "X-Cache": "HIT" } });
+    return Response.json(
+      { ...cachedResult, cache: true },
+      { headers: { "X-Cache": "HIT" } },
+    );
   }
 
   let generation = inFlightRequests.get(cacheKey);
@@ -352,7 +369,7 @@ export async function POST(request: Request) {
       );
     }
 
-    generation = (async (): Promise<VerseResponse> => {
+    generation = (async (): Promise<VerseData> => {
       const ai = new GoogleGenAI({ apiKey });
       let response;
 
@@ -392,9 +409,12 @@ export async function POST(request: Request) {
   try {
     const result = await generation;
     if (!isCoalesced) setCachedVerses(cacheKey, result, Date.now());
-    return Response.json(result, {
-      headers: { "X-Cache": isCoalesced ? "COALESCED" : "MISS" },
-    });
+    return Response.json(
+      { ...result, cache: false },
+      {
+        headers: { "X-Cache": isCoalesced ? "COALESCED" : "MISS" },
+      },
+    );
   } catch (error) {
     console.error("Verse search failed:", error);
     return Response.json(

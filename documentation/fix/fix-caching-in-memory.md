@@ -12,6 +12,8 @@ Mengurangi panggilan dan token Gemini untuk kueri berulang pada `POST /api/searc
 4. **Permintaan serentak:** jika kueri yang sama sedang diproses, tunggu hasil proses tersebut dan kembalikan dengan `X-Cache: COALESCED`. Hanya permintaan pertama yang memanggil Gemini.
 5. **Cache MISS:** cek konfigurasi API key dan rate limit, panggil Gemini, validasi hasil, lalu ambil teks ayat dari dataset lokal. Hasil hanya disimpan setelah seluruh proses berhasil. Respons pertama diberi header `X-Cache: MISS`.
 
+Respons JSON juga memuat `cache: true` hanya saat hasil diambil dari cache. Respons `MISS` dan `COALESCED` memuat `cache: false`. Header `X-Cache` memberi status lebih rinci untuk inspeksi di Network tab.
+
 ## Batas cache
 
 - TTL: 12 jam sejak hasil berhasil dibuat.
