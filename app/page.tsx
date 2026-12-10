@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 type Verse = {
   reference: string;
@@ -23,12 +23,14 @@ export default function Home() {
   const [error, setError] = useState("");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copyErrorIndex, setCopyErrorIndex] = useState<number | null>(null);
+  const requestInProgress = useRef(false);
 
   async function searchVerses(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const trimmedQuery = query.trim();
-    if (!trimmedQuery || loading) return;
+    if (!trimmedQuery || requestInProgress.current) return;
 
+    requestInProgress.current = true;
     setLoading(true);
     setError("");
     setVerses([]);
@@ -57,6 +59,7 @@ export default function Home() {
           : "Koneksi sedang bermasalah. Coba lagi beberapa saat ya.",
       );
     } finally {
+      requestInProgress.current = false;
       setLoading(false);
     }
   }
@@ -100,7 +103,7 @@ export default function Home() {
         </label>
         <textarea
           id="query"
-          maxLength={300}
+          maxLength={250}
           rows={4}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -109,7 +112,7 @@ export default function Home() {
         />
         <div className="mt-2 flex justify-end">
           <span aria-live="polite" className="text-xs text-stone-500">
-            {query.length} / 300
+            {query.length} / 250
           </span>
         </div>
 

@@ -26,6 +26,29 @@ const verseSchema = {
   required: ["verses"],
 };
 
+function generateVerses(ai: GoogleGenAI, model: string, query: string) {
+  return ai.models.generateContent({
+    model,
+    contents: `Carikan ayat Alkitab yang relevan dengan pergumulan berikut:\n\n${query}`,
+    config: {
+      systemInstruction:
+        "Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 ayat Alkitab yang relevan. Gunakan teks Terjemahan Baru (TB) dengan setepat mungkin, sertakan referensi yang benar, konteks singkat sesuai konteks Alkitab, dan ilustrasi praktis yang terasa dekat dengan kehidupan mahasiswa atau pekerja muda. Jangan mengarang ayat atau kutipan. Tulis semua ringkasan dan ilustrasi dalam bahasa Indonesia yang natural dan ringkas.",
+      responseMimeType: "application/json",
+      responseSchema: verseSchema,
+      temperature: 0.5,
+    },
+  });
+}
+
+function isRateLimitError(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    "status" in error &&
+    error.status === 429
+  );
+}
+
 function isVerseResult(value: unknown): value is {
   verses: {
     reference: string;
@@ -93,8 +116,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Ceritakan dulu apa yang sedang kamu rasakan." }, { status: 400 });
   }
 
-  if (query.length > 300) {
-    return Response.json({ error: "Ceritamu terlalu panjang. Maksimal 300 karakter ya." }, { status: 400 });
+  if (query.length > 250) {
+    return Response.json({ error: "Ceritamu terlalu panjang. Maksimal 250 karakter ya." }, { status: 400 });
   }
 
   const ip =
@@ -104,7 +127,7 @@ export async function POST(request: Request) {
 
   if (isRateLimited(ip, Date.now())) {
     return Response.json(
-      { error: "Kamu sudah mencoba cukup banyak. Tunggu sebentar lalu coba lagi ya." },
+      { error: "Tarik napas dulu ya, coba cari ayat lagi dalam 1 menit." },
       { status: 429 },
     );
   }
@@ -120,17 +143,18 @@ export async function POST(request: Request) {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: `Carikan ayat Alkitab yang relevan dengan pergumulan berikut:\n\n${query}`,
-      config: {
-        systemInstruction:
-          "Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 ayat Alkitab yang relevan. Gunakan teks Terjemahan Baru (TB) dengan setepat mungkin, sertakan referensi yang benar, konteks singkat sesuai konteks Alkitab, dan ilustrasi praktis yang terasa dekat dengan kehidupan mahasiswa atau pekerja muda. Jangan mengarang ayat atau kutipan. Tulis semua ringkasan dan ilustrasi dalam bahasa Indonesia yang natural dan ringkas.",
-        responseMimeType: "application/json",
-        responseSchema: verseSchema,
-        temperature: 0.5,
-      },
-    });
+    let response;
+
+    try {
+      response = await generateVerses(ai, "gemini-2.5-flash", query);
+    } catch (error) {
+      if (!isRateLimitError(error)) throw error;
+
+      const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
+      const fallbackAI =
+        fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
+      response = await generateVerses(fallbackAI, "gemini-2.5-flash-lite", query);
+    }
 
     if (!response.text) {
       throw new Error("Gemini returned an empty response.");

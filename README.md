@@ -20,6 +20,10 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Gemini API
+
+Set `GEMINI_API_KEY` in `.env` for the primary Gemini model. When that model returns a `429` quota error, the server retries with `gemini-2.5-flash-lite`. Optionally set `GEMINI_FALLBACK_API_KEY` to use a separate Gemini API key for the fallback; otherwise, the primary key is reused.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
