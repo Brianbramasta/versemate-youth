@@ -1,40 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📖 VerseMate Youth — AI-Powered Contextual Bible Verse Finder
 
-## Getting Started
+**VerseMate Youth** adalah aplikasi web ringan berbasis AI yang membantu generasi muda menemukan ayat Alkitab (Terjemahan Baru) yang relevan dengan pergumulan sehari-hari menggunakan bahasa natural, lengkap dengan konteks singkat dan ilustrasi praktis yang *relatable*.
 
-First, run the development server:
+🔗 **Live Demo:** [https://vercel.app](https://vercel.app) *(Ganti dengan URL Vercel Anda)*
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 💡 Latar Belakang Masalah
+Aplikasi Alkitab konvensional umumnya hanya mendukung pencarian berbasis kata kunci persis (*exact keyword match*), sementara renungan umum sering kali menggunakan bahasa teologis yang kaku. Anak muda yang sedang mengalami pergumulan spesifik (seperti *overthinking* masa depan, tekanan pekerjaan/kuliah, atau rasa kesepian) membutuhkan referensi firman yang cepat, empatik, dan mudah dipahami konteksnya.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## ✨ Fitur Utama
+* **Natural Language Search:** Pengguna cukup mengetikkan situasi atau perasaan mereka (maksimal 250 karakter) dengan bahasa sehari-hari.
+* **100% Verified Terjemahan Baru (TB) Text:** Menggabungkan kecerdasan kontekstual LLM dengan *lookup* dataset JSON Alkitab lokal (66 kitab di `lib/pl` dan `lib/pb`) sehingga teks ayat terjamin akurat kata per kata tanpa halusinasi AI.
+* **Konteks & Ilustrasi Praktis:** Setiap rekomendasi menyajikan tepat 3 kartu ayat yang dilengkapi ringkasan konteks dan analogi kehidupan sehari-hari.
+* **Quick Prompts & One-Click Copy:** 4 contoh pergumulan siap klik (*Insecure lihat teman*, *Capek & jalan di tempat*, *Cemas masa depan*, *Kesepian*) serta tombol salin instan lengkap dengan format kutipan ayat, konteks, dan ilustrasi untuk dibagikan ke WhatsApp.
+* **Mobile-First & Accessible UI:** Antarmuka bernuansa hangat (`amber` & `stone`) dengan *skeleton loading*, perlindungan *anti-double submit*, dan dukungan `aria-live` untuk aksesibilitas.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Gemini API
+## 🏗️ Arsitektur & Keputusan Teknis
 
-Set `GEMINI_API_KEY` in `.env` for the primary Gemini model. When that model returns a `429` quota error, the server retries with `gemini-2.5-flash-lite`. Optionally set `GEMINI_FALLBACK_API_KEY` to use a separate Gemini API key for the fallback; otherwise, the primary key is reused.
+Untuk menjaga performa tetap cepat, akurat, dan aman di lingkungan *serverless* Vercel, aplikasi ini menerapkan beberapa pola arsitektur berikut:
 
-## Learn More
+1. **Hybrid AI + Local JSON Lookup (Zero External Latency):**
+   * Gemini API berperan memahami konteks bahasa pengguna dan mengembalikan metadata referensi terstruktur (`testament`, `book_slug`, `chapter`, `verse`) menggunakan fitur **Structured Outputs (`responseSchema`)** dengan `temperature: 0.5`.
+   * Server Next.js (`app/api/search-verse/route.ts`) memvalidasi respons AI menggunakan *type guard* ketat, lalu membaca dataset JSON lokal (`lib/pl/*.json` dan `lib/pb/*.json`) secara *asynchronous* (`node:fs/promises`) untuk menarik teks ayat asli (mendukung ayat tunggal maupun rentang ayat seperti `6-7`).
+2. **Resilience, Rate Limiting & Quota Protection:**
+   * **Automatic Model Fallback:** Jika model utama (`gemini-2.5-flash`) terkena *rate limit* (`429`), sistem otomatis beralih ke model cadangan (`gemini-2.5-flash-lite`) serta mendukung opsi kunci API cadangan (`GEMINI_FALLBACK_API_KEY`).
+   * **Server-Side IP Rate Limiting:** Menggunakan *sliding-window* berbasis `Map` di memori server untuk membatasi maksimal **10 permintaan per menit per IP** guna mencegah penyalahgunaan kuota API.
+   * **Client-Side Request Guard:** Menggunakan `useRef` (`requestInProgress`) dan batas input 250 karakter (divalidasi di *client* dan *server*) untuk mencegah pengiriman *request* ganda.
+3. **Server-Side API Security:** Seluruh komunikasi dengan Gemini API diisolasi di dalam Next.js App Router (`Route Handler`) sehingga `GEMINI_API_KEY` tidak pernah terekspos ke *client*.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🛠️ Tech Stack
+* **Framework:** Next.js (App Router) & TypeScript
+* **Styling:** Tailwind CSS & Custom SVG Icons
+* **AI Engine:** Google Gemini API (`@google/genai`)
+* **Data Storage:** Static Local JSON (`lib/pl` & `lib/pb`)
+* **Deployment:** Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🚀 Cara Menjalankan di Lokal
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Clone repositori ini:**
+   ```bash
+   git clone https://github.com
+   cd versemate-youth
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. **Install dependensi:**
+   ```bash
+   npm install
+   ```
+
+3. **Konfigurasi Environment Variable:**
+   Buat file `.env.local` di direktori utama dan masukkan API Key Gemini Anda:
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key_here
+   # Opsional: API key cadangan saat terjadi rate limit (429)
+   # GEMINI_FALLBACK_API_KEY=your_secondary_gemini_api_key
+   ```
+
+4. **Jalankan server development:**
+   ```bash
+   npm run dev
+   ```
+   Buka `http://localhost:3000` di browser Anda.
+
+---
+
+## 📸 Tangkapan Layar (Screenshots)
+*(Tambahkan 1–2 screenshot tampilan mobile aplikasi Anda di sini)*
+
+---
+
+## 📄 Lisensi & Atribusi
+Dibangun untuk tujuan pembelajaran portofolio dan pelayanan komunitas non-komersial. Teks Alkitab Terjemahan Baru (TB) merujuk pada terjemahan Lembaga Alkitab Indonesia (LAI).

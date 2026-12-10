@@ -1,10 +1,25 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const RATE_LIMIT = 10;
 const WINDOW_MS = 60_000;
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 150;
+const CACHE_VERSION = "verse-search-v1";
+const PRIMARY_MODEL = "gemini-2.5-flash";
 const requestsByIp = new Map<string, number[]>();
+type VerseResponse = {
+  verses: {
+    reference: string;
+    text: string;
+    context_summary: string;
+    practical_illustration: string;
+  }[];
+};
+const verseCache = new Map<string, { value: VerseResponse; expiresAt: number }>();
+const inFlightRequests = new Map<string, Promise<VerseResponse>>();
 
 const BIBLE_BOOKS: Record<string, { testament: "pl" | "pb"; name: string }> = {
   kejadian: { testament: "pl", name: "Kejadian" },
@@ -114,12 +129,43 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
     contents: `Carikan ayat Alkitab yang relevan dengan pergumulan berikut:\n\n${query}`,
     config: {
       systemInstruction:
-        `Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 referensi ayat yang relevan. Untuk setiap ayat, berikan testament ("pl" untuk Perjanjian Lama atau "pb" untuk Perjanjian Baru), book_slug yang persis dari daftar ini: ${Object.keys(BIBLE_BOOKS).join(", ")}, nomor pasal, dan ayat sebagai string berupa satu nomor atau rentang berurutan seperti "6-7". Tambahkan konteks singkat sesuai konteks Alkitab dan ilustrasi praktis yang dekat dengan kehidupan mahasiswa atau pekerja muda. Jangan menulis atau mengarang teks ayat. Pastikan referensinya benar dan tulis ringkasan serta ilustrasi dalam bahasa Indonesia yang natural dan ringkas.`,
+        `Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 referensi ayat yang relevan. Untuk setiap ayat, berikan testament ("pl" untuk Perjanjian Lama atau "pb" untuk Perjanjian Baru), book_slug yang persis dari daftar ini: ${Object.keys(BIBLE_BOOKS).join(", ")}, nomor pasal, dan ayat sebagai string berupa satu nomor atau rentang berurutan seperti "6-7". Tambahkan konteks singkat sesuai konteks Alkitab dan ilustrasi praktis yang dekat dengan kehidupan mahasiswa atau pekerja muda. Masing-masing konteks dan ilustrasi maksimal 20 kata. Jangan menulis atau mengarang teks ayat. Pastikan referensinya benar dan tulis dalam bahasa Indonesia yang natural.`,
       responseMimeType: "application/json",
       responseSchema: verseSchema,
       temperature: 0.5,
+      maxOutputTokens: 800,
     },
   });
+}
+
+function normalizeCacheKey(query: string): string {
+  const normalizedQuery = query.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  return createHash("sha256")
+    .update(`${CACHE_VERSION}:${PRIMARY_MODEL}:${normalizedQuery}`)
+    .digest("hex");
+}
+
+function getCachedVerses(key: string, now: number): VerseResponse | undefined {
+  const entry = verseCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= now) {
+    verseCache.delete(key);
+    return undefined;
+  }
+
+  verseCache.delete(key);
+  verseCache.set(key, entry);
+  return entry.value;
+}
+
+function setCachedVerses(key: string, value: VerseResponse, now: number) {
+  verseCache.delete(key);
+  while (verseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = verseCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    verseCache.delete(oldestKey);
+  }
+  verseCache.set(key, { value, expiresAt: now + CACHE_TTL_MS });
 }
 
 function isRateLimitError(error: unknown): boolean {
@@ -274,65 +320,89 @@ export async function POST(request: Request) {
     return Response.json({ error: "Ceritamu terlalu panjang. Maksimal 250 karakter ya." }, { status: 400 });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    "unknown";
-
-  if (isRateLimited(ip, Date.now())) {
-    return Response.json(
-      { error: "Tarik napas dulu ya, coba cari ayat lagi dalam 1 menit." },
-      { status: 429 },
-    );
+  const cacheKey = normalizeCacheKey(query);
+  const cachedResult = getCachedVerses(cacheKey, Date.now());
+  if (cachedResult) {
+    return Response.json(cachedResult, { headers: { "X-Cache": "HIT" } });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    console.error("GEMINI_API_KEY is not configured.");
-    return Response.json(
-      { error: "Layanan ayat belum siap. Coba lagi nanti ya." },
-      { status: 500 },
-    );
+  let generation = inFlightRequests.get(cacheKey);
+  const isCoalesced = generation !== undefined;
+
+  if (!generation) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY is not configured.");
+      return Response.json(
+        { error: "Layanan ayat belum siap. Coba lagi nanti ya." },
+        { status: 500 },
+      );
+    }
+
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      "unknown";
+
+    if (isRateLimited(ip, Date.now())) {
+      return Response.json(
+        { error: "Tarik napas dulu ya, coba cari ayat lagi dalam 1 menit." },
+        { status: 429 },
+      );
+    }
+
+    generation = (async (): Promise<VerseResponse> => {
+      const ai = new GoogleGenAI({ apiKey });
+      let response;
+
+      try {
+        response = await generateVerses(ai, PRIMARY_MODEL, query);
+      } catch (error) {
+        if (!isRateLimitError(error)) throw error;
+
+        const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
+        const fallbackAI =
+          fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
+        response = await generateVerses(fallbackAI, "gemini-2.5-flash-lite", query);
+      }
+
+      if (!response.text) {
+        throw new Error("Gemini returned an empty response.");
+      }
+
+      const result: unknown = JSON.parse(response.text);
+      if (!isVerseResult(result)) {
+        throw new Error("Gemini returned an invalid verse response.");
+      }
+
+      const verses = await Promise.all(
+        result.verses.map(async (verse) => ({
+          ...(await getLocalBibleVerse(verse)),
+          context_summary: verse.context_summary,
+          practical_illustration: verse.practical_illustration,
+        })),
+      );
+
+      return { verses };
+    })();
+    inFlightRequests.set(cacheKey, generation);
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    let response;
-
-    try {
-      response = await generateVerses(ai, "gemini-2.5-flash", query);
-    } catch (error) {
-      if (!isRateLimitError(error)) throw error;
-
-      const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
-      const fallbackAI =
-        fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
-      response = await generateVerses(fallbackAI, "gemini-2.5-flash-lite", query);
-    }
-
-    if (!response.text) {
-      throw new Error("Gemini returned an empty response.");
-    }
-
-    const result: unknown = JSON.parse(response.text);
-    if (!isVerseResult(result)) {
-      throw new Error("Gemini returned an invalid verse response.");
-    }
-
-    const verses = await Promise.all(
-      result.verses.map(async (verse) => ({
-        ...(await getLocalBibleVerse(verse)),
-        context_summary: verse.context_summary,
-        practical_illustration: verse.practical_illustration,
-      })),
-    );
-
-    return Response.json({ verses });
+    const result = await generation;
+    if (!isCoalesced) setCachedVerses(cacheKey, result, Date.now());
+    return Response.json(result, {
+      headers: { "X-Cache": isCoalesced ? "COALESCED" : "MISS" },
+    });
   } catch (error) {
     console.error("Verse search failed:", error);
     return Response.json(
       { error: "Maaf, ayat belum bisa ditemukan sekarang. Coba lagi beberapa saat ya." },
       { status: 500 },
     );
+  } finally {
+    if (!isCoalesced && inFlightRequests.get(cacheKey) === generation) {
+      inFlightRequests.delete(cacheKey);
+    }
   }
 }
