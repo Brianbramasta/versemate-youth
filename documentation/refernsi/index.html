@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerseMate Youth — Pencari Ayat Sehari-hari</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .verse-text { font-family: 'Lora', Georgia, serif; }
+    /* Smooth fade-in for result cards */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.4s ease-out both; }
+    /* Skeleton shimmer */
+    @keyframes shimmer {
+      0% { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #eee 0%, #f5f5f5 50%, #eee 100%);
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+  </style>
+</head>
+<body class="bg-[#FAF7F2] text-stone-800 min-h-screen">
+
+  <main class="max-w-2xl mx-auto px-5 py-8 sm:py-12">
+
+    <!-- Header -->
+    <header class="mb-8 text-center">
+      <h1 class="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight">
+        VerseMate Youth
+      </h1>
+      <p class="mt-2 text-stone-600 text-base">
+        Ceritakan pergumulanmu, temukan ayat yang menguatkan.
+      </p>
+    </header>
+
+    <!-- Input Section -->
+    <section class="bg-white rounded-2xl shadow-sm border border-stone-200/70 p-5 sm:p-6">
+      <label for="query" class="block text-sm font-semibold text-stone-700 mb-2">
+        Apa yang sedang kamu rasakan hari ini?
+      </label>
+      <textarea
+        id="query"
+        maxlength="300"
+        rows="4"
+        placeholder="Contoh: Lagi overthinking soal masa depan, ngerasa tertinggal dari teman-teman..."
+        class="w-full resize-none rounded-xl border border-stone-300 bg-stone-50/50 px-4 py-3 text-base text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/40 focus:border-amber-700 transition"
+      ></textarea>
+
+      <div class="flex items-center justify-between mt-2">
+        <span id="charCount" class="text-xs text-stone-500">0 / 300</span>
+      </div>
+
+      <!-- Quick Prompts -->
+      <div class="mt-4">
+        <p class="text-xs font-medium text-stone-500 mb-2">Atau coba salah satu:</p>
+        <div class="flex flex-wrap gap-2" id="quickPrompts">
+          <button type="button" data-prompt="Lagi insecure lihat pencapaian teman di sosial media." class="quick-chip px-3.5 py-1.5 text-sm rounded-full bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Insecure lihat teman</button>
+          <button type="button" data-prompt="Capek banget sama kerjaan, ngerasa jalan di tempat." class="quick-chip px-3.5 py-1.5 text-sm rounded-full bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Capek & jalan di tempat</button>
+          <button type="button" data-prompt="Lagi cemas mikirin masa depan dan kuliah." class="quick-chip px-3.5 py-1.5 text-sm rounded-full bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Cemas masa depan</button>
+          <button type="button" data-prompt="Ngerasa kesepian dan gak ada yang ngerti." class="quick-chip px-3.5 py-1.5 text-sm rounded-full bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Kesepian</button>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        id="submitBtn"
+        type="button"
+        class="mt-5 w-full py-3 rounded-xl bg-amber-800 hover:bg-amber-900 active:bg-amber-950 text-white font-semibold text-base transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Cari Ayat untukku
+      </button>
+    </section>
+
+    <!-- Loading State -->
+    <section id="loadingState" class="hidden mt-8 space-y-4">
+      <div class="bg-white rounded-2xl border border-stone-200/70 p-5">
+        <div class="skeleton h-5 w-32 rounded mb-3"></div>
+        <div class="skeleton h-4 w-full rounded mb-2"></div>
+        <div class="skeleton h-4 w-5/6 rounded mb-4"></div>
+        <div class="skeleton h-3 w-24 rounded mb-2"></div>
+        <div class="skeleton h-3 w-full rounded"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200/70 p-5">
+        <div class="skeleton h-5 w-40 rounded mb-3"></div>
+        <div class="skeleton h-4 w-full rounded mb-2"></div>
+        <div class="skeleton h-4 w-4/6 rounded mb-4"></div>
+        <div class="skeleton h-3 w-28 rounded mb-2"></div>
+        <div class="skeleton h-3 w-full rounded"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-stone-200/70 p-5">
+        <div class="skeleton h-5 w-36 rounded mb-3"></div>
+        <div class="skeleton h-4 w-full rounded mb-2"></div>
+        <div class="skeleton h-4 w-3/6 rounded mb-4"></div>
+        <div class="skeleton h-3 w-20 rounded mb-2"></div>
+        <div class="skeleton h-3 w-full rounded"></div>
+      </div>
+      <p class="text-center text-sm text-stone-500 italic">Mencari ayat yang pas buat kamu...</p>
+    </section>
+
+    <!-- Error State -->
+    <section id="errorState" class="hidden mt-8">
+      <div class="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
+        <p class="text-red-900 font-semibold">Ups, ada gangguan nih.</p>
+        <p id="errorMessage" class="text-red-700 text-sm mt-1">Coba lagi beberapa saat ya.</p>
+        <button id="retryBtn" class="mt-4 px-5 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 text-sm font-medium transition">
+          Coba Lagi
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsState" class="hidden mt-8 space-y-4">
+      <p class="text-sm text-stone-600 text-center">
+        Tiga ayat yang mungkin menguatkanmu hari ini:
+      </p>
+      <div id="cardsContainer"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-center text-xs text-stone-500">
+      <p>VerseMate Youth · Dibuat dengan hangat untuk anak muda.</p>
+    </footer>
+
+  </main>
+
+  <script>
+    // ---------- Elements ----------
+    const queryEl = document.getElementById('query');
+    const charCountEl = document.getElementById('charCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingState = document.getElementById('loadingState');
+    const errorState = document.getElementById('errorState');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryBtn = document.getElementById('retryBtn');
+    const resultsState = document.getElementById('resultsState');
+    const cardsContainer = document.getElementById('cardsContainer');
+    const quickPrompts = document.getElementById('quickPrompts');
+
+    // ---------- Character Counter ----------
+    queryEl.addEventListener('input', () => {
+      charCountEl.textContent = `${queryEl.value.length} / 300`;
+    });
+
+    // ---------- Quick Prompts ----------
+    quickPrompts.addEventListener('click', (e) => {
+      const chip = e.target.closest('.quick-chip');
+      if (!chip) return;
+      queryEl.value = chip.dataset.prompt;
+      queryEl.dispatchEvent(new Event('input'));
+      queryEl.focus();
+    });
+
+    // ---------- Submit Handler ----------
+    submitBtn.addEventListener('click', () => {
+      const query = queryEl.value.trim();
+      if (!query) {
+        queryEl.focus();
+        queryEl.classList.add('ring-2', 'ring-red-300');
+        setTimeout(() => queryEl.classList.remove('ring-2', 'ring-red-300'), 1500);
+        return;
+      }
+      runSearch(query);
+    });
+
+    retryBtn.addEventListener('click', () => {
+      const query = queryEl.value.trim();
+      if (query) runSearch(query);
+    });
+
+    // ---------- Search Flow ----------
+    function runSearch(query) {
+      // Reset UI
+      resultsState.classList.add('hidden');
+      errorState.classList.add('hidden');
+      loadingState.classList.remove('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mencari...';
+
+      // Simulate API call (replace with fetch('/api/search-verse', ...))
+      setTimeout(() => {
+        // Simulate occasional error for demo (remove in production)
+        // if (Math.random() < 0.1) return showError('Koneksi terputus. Coba lagi ya.');
+
+        showResults(SAMPLE_RESPONSE.verses);
+      }, 1600);
+    }
+
+    function showError(msg) {
+      loadingState.classList.add('hidden');
+      errorMessage.textContent = msg;
+      errorState.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Cari Ayat untukku';
+    }
+
+    function showResults(verses) {
+      loadingState.classList.add('hidden');
+      resultsState.classList.remove('hidden');
+      cardsContainer.innerHTML = verses.map((v, i) => renderCard(v, i)).join('');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Cari Ayat untukku';
+    }
+
+    function renderCard(verse, index) {
+      const fullText = `${verse.reference}\n"${verse.text}"\n\nKonteks: ${verse.context_summary}\n\nIlustrasi: ${verse.practical_illustration}`;
+      return `
+        <article class="fade-up bg-white rounded-2xl border border-stone-200/70 p-5 sm:p-6 shadow-sm" style="animation-delay:${index * 100}ms">
+          <h3 class="text-lg font-bold text-amber-900">${verse.reference}</h3>
+          <p class="verse-text mt-2 text-[17px] leading-relaxed text-stone-800 italic">
+            "${verse.text}"
+          </p>
+
+          <div class="mt-4 pt-4 border-t border-stone-200 space-y-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Konteks</p>
+              <p class="mt-1 text-[15px] leading-relaxed text-stone-700">${verse.context_summary}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Ilustrasi</p>
+              <p class="mt-1 text-[15px] leading-relaxed text-stone-700">${verse.practical_illustration}</p>
+            </div>
+          </div>
+
+          <div class="mt-4 flex justify-end">
+            <button
+              type="button"
+              data-copy='${fullText.replace(/'/g, "&apos;")}'
+              class="copy-btn px-4 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-medium transition"
+            >
+              Salin
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // ---------- Copy to Clipboard ----------
+    cardsContainer.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.copy-btn');
+      if (!btn) return;
+      const text = btn.dataset.copy.replace(/&apos;/g, "'");
+      try {
+        await navigator.clipboard.writeText(text);
+        const original = btn.textContent;
+        btn.textContent = 'Tersalin ✓';
+        btn.classList.add('bg-amber-100', 'text-amber-900');
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('bg-amber-100', 'text-amber-900');
+        }, 1500);
+      } catch (err) {
+        btn.textContent = 'Gagal menyalin';
+      }
+    });
+
+    // ---------- Sample Response (sesuai PRD) ----------
+    const SAMPLE_RESPONSE = {
+      verses: [
+        {
+          reference: "Galatia 6:9",
+          text: "Janganlah kita jemu-jemu berbuat baik, karena apabila sudah datang waktunya, kita akan menuai, jika kita tidak menjadi lemah.",
+          context_summary: "Paulus mengingatkan jemaat agar tidak menyerah melakukan hal benar meskipun hasilnya belum terlihat secara instan.",
+          practical_illustration: "Seperti orang yang baru mulai nge-gym; di minggu kedua otot terasa pegal dan belum terlihat perubahan di cermin, tapi proses pembentukan tetap berjalan di dalam."
+        },
+        {
+          reference: "Yeremia 29:11",
+          text: "Sebab Aku ini mengetahui rancangan-rancangan apa yang ada pada-Ku mengenai kamu, demikianlah firman TUHAN, yaitu rancangan damai sejahtera dan bukan rancangan kecelakaan, untuk memberikan kepadamu hari depan yang penuh harapan.",
+          context_summary: "Ayat ini disampaikan kepada bangsa Israel yang sedang dalam pembuangan, mengingatkan bahwa Tuhan tetap memegang kendali atas masa depan mereka.",
+          practical_illustration: "Kayak lagi nyetir di malam berkabut — kamu nggak lihat 100 meter ke depan, tapi lampu kendaraanmu cukup untuk menuntun langkah berikutnya. Tuhan bekerja di balik kabut itu."
+        },
+        {
+          reference: "Matius 6:34",
+          text: "Karena itu janganlah kamu kuatir akan hari besok, karena hari besok mempunyai kesusahannya sendiri. Kesusahan sehari cukuplah untuk sehari.",
+          context_summary: "Yesus mengajarkan murid-murid-Nya untuk hidup pada saat ini dan mempercayakan hari esok kepada Bapa di surga.",
+          practical_summary: "Mirip kayak notifikasi di HP — kalau kamu buka semua sekaligus, kamu overload. Fokus selesaikan satu per hari, besok Tuhan kasih kekuatan yang baru juga."
+        }
+      ]
+    };
+  </script>
+</body>
+</html>
