@@ -91,7 +91,6 @@ const BIBLE_BOOKS: Record<string, { testament: "pl" | "pb"; name: string }> = {
 };
 
 type GeneratedVerse = {
-  testament: "pl" | "pb";
   book_slug: string;
   chapter: number;
   verse: string;
@@ -109,14 +108,17 @@ const verseSchema = {
       items: {
         type: Type.OBJECT,
         properties: {
-          testament: { type: Type.STRING },
-          book_slug: { type: Type.STRING },
+          book_slug: {
+            type: Type.STRING,
+            format: "enum",
+            enum: Object.keys(BIBLE_BOOKS),
+          },
           chapter: { type: Type.INTEGER },
           verse: { type: Type.STRING },
           context_summary: { type: Type.STRING },
           practical_illustration: { type: Type.STRING },
         },
-        required: ["testament", "book_slug", "chapter", "verse", "context_summary", "practical_illustration"],
+        required: ["book_slug", "chapter", "verse", "context_summary", "practical_illustration"],
       },
     },
   },
@@ -129,7 +131,7 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
     contents: `Carikan ayat Alkitab yang relevan dengan pergumulan berikut:\n\n${query}`,
     config: {
       systemInstruction:
-        `Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 referensi ayat yang relevan. Untuk setiap ayat, berikan testament ("pl" untuk Perjanjian Lama atau "pb" untuk Perjanjian Baru), book_slug yang persis dari daftar ini: ${Object.keys(BIBLE_BOOKS).join(", ")}, nomor pasal, dan ayat sebagai string berupa satu nomor atau rentang berurutan seperti "6-7". Tambahkan konteks singkat sesuai konteks Alkitab dan ilustrasi praktis yang dekat dengan kehidupan mahasiswa atau pekerja muda. Masing-masing konteks dan ilustrasi maksimal 20 kata. Jangan menulis atau mengarang teks ayat. Pastikan referensinya benar dan tulis dalam bahasa Indonesia yang natural.`,
+        "Kamu adalah teman yang hangat dan empatik untuk anak muda Kristen berbahasa Indonesia. Jangan menghakimi, menggurui, atau membuat janji berlebihan. Berikan tepat 3 referensi ayat yang relevan dengan book_slug valid sesuai schema, nomor pasal, dan ayat sebagai string berupa satu nomor atau rentang berurutan seperti \"6-7\". Tambahkan konteks singkat sesuai konteks Alkitab dan ilustrasi praktis yang dekat dengan kehidupan mahasiswa atau pekerja muda. Masing-masing konteks dan ilustrasi maksimal 20 kata. Jangan menulis atau mengarang teks ayat. Pastikan referensinya benar dan tulis dalam bahasa Indonesia yang natural.",
       responseMimeType: "application/json",
       responseSchema: verseSchema,
       temperature: 0.5,
@@ -189,7 +191,6 @@ function isVerseResult(value: unknown): value is {
       (verse) =>
         verse &&
         typeof verse === "object" &&
-        (verse.testament === "pl" || verse.testament === "pb") &&
         typeof verse.book_slug === "string" &&
         Number.isInteger(verse.chapter) &&
         typeof verse.verse === "string" &&
@@ -217,8 +218,8 @@ function isBibleBookFile(value: unknown, bookSlug: string): value is {
 
 async function getLocalBibleVerse(verse: GeneratedVerse) {
   const book = BIBLE_BOOKS[verse.book_slug];
-  if (!book || book.testament !== verse.testament) {
-    throw new Error("Gemini returned an unsupported Bible book.");
+  if (!book) {
+    throw new Error(`Gemini returned an unsupported Bible book: ${verse.book_slug}.`);
   }
   if (!Number.isInteger(verse.chapter) || verse.chapter < 1 || verse.chapter > 150) {
     throw new Error("Gemini returned an invalid Bible chapter.");
