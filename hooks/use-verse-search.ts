@@ -1,11 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
+  getDailyPromptSeed,
   getPersonalizedPrompts,
   MAX_SEARCH_HISTORY,
-  PromptItem,
-  PROMPT_POOL,
   SEARCH_HISTORY_KEY,
 } from "@/lib/prompt-pool";
 import type { SearchHistoryItem, Verse } from "@/lib/verse-types";
@@ -17,46 +16,52 @@ export function useVerseSearch() {
   const [error, setError] = useState("");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copyErrorIndex, setCopyErrorIndex] = useState<number | null>(null);
-  const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
-  const [quickPrompts, setQuickPrompts] = useState<PromptItem[]>(PROMPT_POOL.slice(0, 4));
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) ?? "[]");
+      if (!Array.isArray(stored)) return [];
+      return stored
+        .slice(0, MAX_SEARCH_HISTORY)
+        .flatMap((item): SearchHistoryItem[] => {
+          if (typeof item === "string") return [{ query: item, verses: [] }];
+          if (
+            item &&
+            typeof item === "object" &&
+            "query" in item &&
+            typeof item.query === "string" &&
+            "verses" in item &&
+            Array.isArray(item.verses)
+          ) {
+            return [{ query: item.query, verses: item.verses as Verse[] }];
+          }
+          return [];
+        });
+    } catch {
+      return [];
+    }
+  });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [promptSeed, setPromptSeed] = useState(0);
   const requestInProgress = useRef(false);
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) ?? "[]");
-      const history = Array.isArray(stored)
-        ? stored
-            .slice(0, MAX_SEARCH_HISTORY)
-            .flatMap((item): SearchHistoryItem[] => {
-              if (typeof item === "string") return [{ query: item, verses: [] }];
-              if (
-                item &&
-                typeof item === "object" &&
-                "query" in item &&
-                typeof item.query === "string" &&
-                "verses" in item &&
-                Array.isArray(item.verses)
-              ) {
-                return [{ query: item.query, verses: item.verses as Verse[] }];
-              }
-              return [];
-            })
-        : [];
-      setSearchHistory(history);
-      setQuickPrompts(getPersonalizedPrompts(history.map((item) => item.query)));
-    } catch {
-      setSearchHistory([]);
-      setQuickPrompts(getPersonalizedPrompts([]));
-    }
+    const frame = window.requestAnimationFrame(() => {
+      setPromptSeed(getDailyPromptSeed());
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => {
-    setQuickPrompts(
-      getPersonalizedPrompts(searchHistory.map((item) => item.query), promptSeed),
-    );
-  }, [promptSeed, searchHistory]);
+  const quickPrompts = useMemo(
+    () =>
+      promptSeed === 0
+        ? []
+        : getPersonalizedPrompts(
+            searchHistory.map((item) => item.query),
+            promptSeed,
+          ),
+    [promptSeed, searchHistory],
+  );
 
   function saveSearchHistory(searchText: string, searchVerses: Verse[]) {
     const normalized = searchText.trim();
@@ -138,13 +143,6 @@ export function useVerseSearch() {
   function refreshPrompts() {
     const nextSeed = promptSeed * 1009 + (Date.now() % 100000) + 1;
     setPromptSeed(nextSeed);
-    setQuickPrompts(
-      getPersonalizedPrompts(
-        searchHistory.map((item) => item.query),
-        nextSeed,
-        quickPrompts.map((item) => item.prompt),
-      ),
-    );
   }
 
   return {

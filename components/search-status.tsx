@@ -1,7 +1,5 @@
 "use client";
 
-import type { Verse } from "@/lib/verse-types";
-
 export function LoadingVerses() {
   return (
     <section aria-label="Sedang mencari ayat" aria-live="polite" className="mt-8 space-y-4">

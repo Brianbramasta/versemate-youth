@@ -31,11 +31,19 @@ export const PROMPT_POOL: PromptItem[] = [
   { label: "Ragu keputusan", prompt: "Aku ragu apakah keputusan yang kuambil sudah tepat.", category: "iman", keywords: ["ragu", "keputusan", "tuhan", "arah"] },
 ];
 
-function getDailySeed(seed = 0): number {
+function getSeedValue(seed = 0): number {
+  let hash = 0;
+  for (const character of `${seed}`) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  }
+  return hash;
+}
+
+export function getDailyPromptSeed(): number {
   const date = new Date();
   const dateKey = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
   let hash = 0;
-  for (const character of `${dateKey}:${seed}`) {
+  for (const character of dateKey) {
     hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   }
   return hash;
@@ -83,7 +91,7 @@ export function getPersonalizedPrompts(
   const usedPrompts = new Set(normalizedHistory);
 
   if (relevantCategory) {
-    const relevantItems = shuffledPool(getDailySeed(seed)).filter(
+    const relevantItems = shuffledPool(getSeedValue(seed)).filter(
       (item) =>
         item.category === relevantCategory &&
         !usedPrompts.has(item.prompt.toLowerCase()) &&
@@ -92,7 +100,7 @@ export function getPersonalizedPrompts(
     selected.push(...relevantItems.slice(0, 2));
   }
 
-  const remaining = shuffledPool(getDailySeed(seed) + 17).filter((item) => {
+  const remaining = shuffledPool(getSeedValue(seed) + 17).filter((item) => {
     if (selected.includes(item)) return false;
     if (usedPrompts.has(item.prompt.toLowerCase())) return false;
     if (normalizedExcluded.includes(item.prompt.toLowerCase())) return false;

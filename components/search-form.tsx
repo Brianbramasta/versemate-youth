@@ -56,7 +56,10 @@ export function SearchForm({
             <span aria-hidden="true" className="text-base">↻</span>
           </button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div
+          key={quickPrompts.map((item) => item.label).join("|")}
+          className="fade-up flex min-h-8 flex-wrap items-start gap-2"
+        >
           {quickPrompts.map(({ label, prompt }) => (
             <button
               key={label}
