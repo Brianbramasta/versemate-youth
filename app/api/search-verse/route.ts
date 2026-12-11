@@ -9,7 +9,7 @@ const WINDOW_MS = 60_000;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 150;
 const CACHE_VERSION = "verse-search-v1";
-const PRIMARY_MODEL = "gemini-2.5-flash";
+const PRIMARY_MODEL = "gemini-3.5-flash";
 const requestsByIp = new Map<string, number[]>();
 
 type VerseData = {
@@ -140,7 +140,7 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
       responseMimeType: "application/json",
       responseSchema: verseSchema,
       temperature: 0.5,
-      maxOutputTokens: 800,
+      maxOutputTokens: 4096,
     },
   });
 }
@@ -381,7 +381,7 @@ export async function POST(request: Request) {
         const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
         const fallbackAI =
           fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
-        response = await generateVerses(fallbackAI, "gemini-2.5-flash-lite", query);
+        response = await generateVerses(fallbackAI, "gemini-3.5-flash-lite", query);
       }
 
       if (!response.text) {
