@@ -2,7 +2,7 @@
 
 **VerseMate Youth** adalah aplikasi web ringan berbasis AI yang membantu generasi muda menemukan ayat Alkitab (Terjemahan Baru) yang relevan dengan pergumulan sehari-hari menggunakan bahasa natural, lengkap dengan konteks singkat dan ilustrasi praktis yang *relatable*.
 
-🔗 **Live Demo:** [https://versemate-youth.vercel.app/](https://versemate-youth.vercel.app/) 
+🔗 **Live Demo:** [https://versemate.rakitlab.web.id](https://versemate.rakitlab.web.id) 
 
 ---
 
