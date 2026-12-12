@@ -20,20 +20,12 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   const [retryCount, setRetryCount] = useState(0);
   const [activeChapter, setActiveChapter] = useState(target.chapter);
   const [activeHighlights, setActiveHighlights] = useState(target.highlightVerses);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const verseRefs = useRef(new Map<number, HTMLDivElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setActiveChapter(target.chapter);
-    setActiveHighlights(target.highlightVerses);
-  }, [target]);
-
-  useEffect(() => {
     const controller = new AbortController();
-    setChapter(null);
-    setError("");
-    setIsLoading(true);
 
     async function loadChapter() {
       try {
@@ -82,6 +74,9 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
     ) {
       return;
     }
+    setChapter(null);
+    setError("");
+    setIsLoading(true);
     setActiveHighlights([]);
     setActiveChapter(targetChapter);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -139,7 +134,12 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
               <p className="text-sm text-red-700">{error}</p>
               <button
                 type="button"
-                onClick={() => setRetryCount((count) => count + 1)}
+                onClick={() => {
+                  setChapter(null);
+                  setError("");
+                  setIsLoading(true);
+                  setRetryCount((count) => count + 1);
+                }}
                 className="mt-4 rounded-lg bg-amber-800 px-4 py-2 text-sm font-medium text-white"
               >
                 Coba Lagi

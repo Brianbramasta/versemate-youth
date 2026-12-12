@@ -65,6 +65,7 @@ export default function Home() {
       )}
       {selectedChapter && (
         <ChapterModal
+          key={`${selectedChapter.bookSlug}-${selectedChapter.chapter}-${selectedChapter.highlightVerses.join("-")}`}
           target={selectedChapter}
           onClose={() => setSelectedChapter(null)}
         />

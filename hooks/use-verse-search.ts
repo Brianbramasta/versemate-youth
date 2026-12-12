@@ -78,8 +78,8 @@ export function useVerseSearch() {
             return [{
               query: item.query,
               verses: item.verses
-                .map((verse: unknown) => normalizeVerse(verse))
-                .filter((verse): verse is Verse => verse !== null),
+                .map((verse: unknown): Verse | null => normalizeVerse(verse))
+                .filter((verse: Verse | null): verse is Verse => verse !== null),
             }];
           }
           return [];
