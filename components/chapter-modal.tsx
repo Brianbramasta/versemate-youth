@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+export type ChapterTarget = {
+  bookSlug: string;
+  chapter: number;
+  highlightVerses: number[];
+};
+
+type ChapterData = {
+  bookName: string;
+  chapter: number;
+  verses: { verse: number; text: string }[];
+};
+
+type ChapterModalProps = {
+  target: ChapterTarget;
+  onClose: () => void;
+};
+
+export function ChapterModal({ target, onClose }: ChapterModalProps) {
+  const [chapter, setChapter] = useState<ChapterData | null>(null);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+  const verseRefs = useRef(new Map<number, HTMLDivElement>());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChapter(null);
+    setError("");
+
+    async function loadChapter() {
+      try {
+        const params = new URLSearchParams({
+          book: target.bookSlug,
+          chapter: String(target.chapter),
+        });
+        const response = await fetch(`/api/chapter?${params}`, {
+          signal: controller.signal,
+        });
+        const data: ChapterData & { error?: string } = await response.json();
+        if (!response.ok) throw new Error(data.error || "Pasal belum bisa dimuat.");
+        setChapter(data);
+      } catch (loadError) {
+        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+        setError(loadError instanceof Error ? loadError.message : "Pasal belum bisa dimuat.");
+      }
+    }
+
+    void loadChapter();
+    return () => controller.abort();
+  }, [target, retryCount]);
+
+  useEffect(() => {
+    if (!chapter) return;
+    const frame = window.requestAnimationFrame(() => {
+      const firstHighlighted = target.highlightVerses.find((verse) =>
+        verseRefs.current.has(verse),
+      );
+      if (firstHighlighted) {
+        verseRefs.current
+          .get(firstHighlighted)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [chapter, target.highlightVerses]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/35 p-0 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Baca pasal ${target.chapter}`}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section className="flex max-h-[88vh] w-full flex-col rounded-t-3xl border border-stone-200 bg-[#faf7f2] shadow-2xl sm:max-h-[82vh] sm:max-w-2xl sm:rounded-3xl">
+        <header className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Baca pasal penuh</p>
+            <h2 className="text-lg font-bold text-stone-900">
+              {chapter ? `${chapter.bookName} ${chapter.chapter}` : `Pasal ${target.chapter}`}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-200"
+          >
+            Tutup
+          </button>
+        </header>
+
+        <div className="overflow-y-auto px-5 py-5 sm:px-7">
+          {!chapter && !error && (
+            <div className="space-y-4" aria-label="Memuat pasal">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="flex gap-3">
+                  <div className="skeleton h-5 w-7 rounded" />
+                  <div className="skeleton h-14 flex-1 rounded-lg" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {error && (
+            <div className="py-10 text-center">
+              <p className="text-sm text-red-700">{error}</p>
+              <button
+                type="button"
+                onClick={() => setRetryCount((count) => count + 1)}
+                className="mt-4 rounded-lg bg-amber-800 px-4 py-2 text-sm font-medium text-white"
+              >
+                Coba Lagi
+              </button>
+            </div>
+          )}
+
+          {chapter && (
+            <div className="space-y-1">
+              {chapter.verses.map((item) => {
+                const highlighted = target.highlightVerses.includes(item.verse);
+                return (
+                  <div
+                    key={item.verse}
+                    ref={(element) => {
+                      if (element) verseRefs.current.set(item.verse, element);
+                      else verseRefs.current.delete(item.verse);
+                    }}
+                    className={`grid grid-cols-[2.25rem_1fr] gap-2 rounded-xl px-2 py-2 ${
+                      highlighted ? "bg-amber-100/70" : ""
+                    }`}
+                  >
+                    <span className="pt-0.5 text-sm font-bold text-amber-800">{item.verse}</span>
+                    <p className="verse-text text-[17px] leading-relaxed text-stone-800">{item.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,12 +1,16 @@
 "use client";
 
+import { useState } from "react";
+
 import { AppHeader } from "@/components/app-header";
+import { ChapterModal, type ChapterTarget } from "@/components/chapter-modal";
 import { SearchForm } from "@/components/search-form";
 import { LoadingVerses, SearchError } from "@/components/search-status";
 import { VerseResults } from "@/components/verse-results";
 import { useVerseSearch } from "@/hooks/use-verse-search";
 
 export default function Home() {
+  const [selectedChapter, setSelectedChapter] = useState<ChapterTarget | null>(null);
   const {
     query,
     setQuery,
@@ -56,6 +60,13 @@ export default function Home() {
           copiedIndex={copiedIndex}
           copyErrorIndex={copyErrorIndex}
           onCopy={(verse, index) => void copyVerse(verse, index)}
+          onReadChapter={setSelectedChapter}
+        />
+      )}
+      {selectedChapter && (
+        <ChapterModal
+          target={selectedChapter}
+          onClose={() => setSelectedChapter(null)}
         />
       )}
 

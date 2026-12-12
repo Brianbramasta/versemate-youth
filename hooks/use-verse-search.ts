@@ -8,6 +8,48 @@ import {
   SEARCH_HISTORY_KEY,
 } from "@/lib/prompt-pool";
 import type { SearchHistoryItem, Verse } from "@/lib/verse-types";
+import { parseBibleReference } from "@/lib/bible-reference";
+
+function normalizeVerse(value: unknown): Verse | null {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("reference" in value) ||
+    typeof value.reference !== "string" ||
+    !("text" in value) ||
+    typeof value.text !== "string" ||
+    !("context_summary" in value) ||
+    typeof value.context_summary !== "string" ||
+    !("practical_illustration" in value) ||
+    typeof value.practical_illustration !== "string"
+  ) {
+    return null;
+  }
+
+  const parsed = parseBibleReference(value.reference);
+  if (!parsed) return null;
+
+  return {
+    reference: value.reference,
+    bookSlug:
+      "bookSlug" in value && typeof value.bookSlug === "string"
+        ? value.bookSlug
+        : parsed.bookSlug,
+    chapter:
+      "chapter" in value && typeof value.chapter === "number"
+        ? value.chapter
+        : parsed.chapter,
+    highlightVerses:
+      "highlightVerses" in value &&
+      Array.isArray(value.highlightVerses) &&
+      value.highlightVerses.every((verse) => typeof verse === "number")
+        ? value.highlightVerses
+        : parsed.highlightVerses,
+    text: value.text,
+    context_summary: value.context_summary,
+    practical_illustration: value.practical_illustration,
+  };
+}
 
 export function useVerseSearch() {
   const [query, setQuery] = useState("");
@@ -33,7 +75,12 @@ export function useVerseSearch() {
             "verses" in item &&
             Array.isArray(item.verses)
           ) {
-            return [{ query: item.query, verses: item.verses as Verse[] }];
+            return [{
+              query: item.query,
+              verses: item.verses
+                .map((verse: unknown) => normalizeVerse(verse))
+                .filter((verse): verse is Verse => verse !== null),
+            }];
           }
           return [];
         });
@@ -106,8 +153,15 @@ export function useVerseSearch() {
         throw new Error("Jawaban belum lengkap. Coba cari sekali lagi ya.");
       }
 
-      setVerses(data.verses);
-      saveSearchHistory(trimmedQuery, data.verses);
+      const normalizedVerses = data.verses
+        .map(normalizeVerse)
+        .filter((verse): verse is Verse => verse !== null);
+      if (normalizedVerses.length !== 3) {
+        throw new Error("Jawaban belum lengkap. Coba cari sekali lagi ya.");
+      }
+
+      setVerses(normalizedVerses);
+      saveSearchHistory(trimmedQuery, normalizedVerses);
     } catch (requestError) {
       setError(
         requestError instanceof Error
