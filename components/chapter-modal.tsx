@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChapterResponse } from "@/lib/verse-types";
 
 export type ChapterTarget = {
@@ -21,8 +21,24 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   const [activeChapter, setActiveChapter] = useState(target.chapter);
   const [activeHighlights, setActiveHighlights] = useState(target.highlightVerses);
   const [isLoading, setIsLoading] = useState(true);
+  const [isClosing, setIsClosing] = useState(false);
   const verseRefs = useRef(new Map<number, HTMLDivElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const closeModal = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => onClose(), 220);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +76,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
       if (firstHighlighted) {
         verseRefs.current
           .get(firstHighlighted)
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          ?.scrollIntoView({ behavior: "auto", block: "center" });
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -84,23 +100,27 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") closeModal();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [closeModal]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/35 p-0 sm:items-center sm:p-6"
+      className={`chapter-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-stone-950/35 p-0 sm:items-center sm:p-6 ${
+        isClosing ? "chapter-modal-backdrop-closing" : ""
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={`Baca pasal ${target.chapter}`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) closeModal();
       }}
     >
-      <section className="flex max-h-[88vh] w-full flex-col rounded-t-3xl border border-stone-200 bg-[#faf7f2] shadow-2xl sm:max-h-[82vh] sm:max-w-2xl sm:rounded-3xl">
+      <section className={`chapter-sheet flex max-h-[88vh] w-full flex-col rounded-t-3xl border border-stone-200 bg-[#faf7f2] shadow-2xl sm:max-h-[82vh] sm:max-w-2xl sm:rounded-3xl ${
+        isClosing ? "chapter-sheet-closing" : ""
+      }`}>
         <header className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Baca pasal penuh</p>
@@ -110,7 +130,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeModal}
             className="rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-200"
           >
             Tutup
@@ -159,7 +179,9 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
                       else verseRefs.current.delete(item.verse);
                     }}
                     className={`grid grid-cols-[2.25rem_1fr] gap-2 rounded-xl px-2 py-2 ${
-                      highlighted ? "bg-amber-100/70" : ""
+                      highlighted
+                        ? "chapter-highlight bg-amber-100/70"
+                        : ""
                     }`}
                   >
                     <span className="pt-0.5 text-sm font-bold text-amber-800">{item.verse}</span>
