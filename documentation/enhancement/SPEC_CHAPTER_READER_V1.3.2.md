@@ -77,3 +77,11 @@ Di dalam fungsi `readBibleChapter(bookSlug, chapter)`:
 - [ ] Berpindah dari pasal awal (`Filipi 4:6`) ke `Filipi 3` menghapus highlight ayat 6 dan mengembalikan scroll ke ayat 1.
 - [ ] Membuka ulang modal dari kartu ayat lain tetap me-reset pasal dan highlight sesuai kartu yang baru diklik.
 - [ ] Lolos `npm run lint` dan `npm run build` tanpa error TypeScript.
+
+## Status Implementasi
+
+- [x] Respons pasal menyertakan `bookSlug`, `bookName`, `chapter`, `totalChapters`, dan `verses`.
+- [x] Modal menyimpan pasal aktif dan highlight aktif secara terpisah dari target kartu awal.
+- [x] Footer navigasi menonaktifkan batas pasal dan selama loading.
+- [x] Navigasi pasal mengosongkan highlight dan mengembalikan scroll ke atas.
+- [x] Perubahan target kartu dari halaman induk mereset modal melalui sinkronisasi state.

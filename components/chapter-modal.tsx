@@ -1,17 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ChapterResponse } from "@/lib/verse-types";
 
 export type ChapterTarget = {
   bookSlug: string;
   chapter: number;
   highlightVerses: number[];
-};
-
-type ChapterData = {
-  bookName: string;
-  chapter: number;
-  verses: { verse: number; text: string }[];
 };
 
 type ChapterModalProps = {
@@ -20,42 +15,54 @@ type ChapterModalProps = {
 };
 
 export function ChapterModal({ target, onClose }: ChapterModalProps) {
-  const [chapter, setChapter] = useState<ChapterData | null>(null);
+  const [chapter, setChapter] = useState<ChapterResponse | null>(null);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [activeChapter, setActiveChapter] = useState(target.chapter);
+  const [activeHighlights, setActiveHighlights] = useState(target.highlightVerses);
+  const [isLoading, setIsLoading] = useState(false);
   const verseRefs = useRef(new Map<number, HTMLDivElement>());
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setActiveChapter(target.chapter);
+    setActiveHighlights(target.highlightVerses);
+  }, [target]);
 
   useEffect(() => {
     const controller = new AbortController();
     setChapter(null);
     setError("");
+    setIsLoading(true);
 
     async function loadChapter() {
       try {
         const params = new URLSearchParams({
           book: target.bookSlug,
-          chapter: String(target.chapter),
+          chapter: String(activeChapter),
         });
         const response = await fetch(`/api/chapter?${params}`, {
           signal: controller.signal,
         });
-        const data: ChapterData & { error?: string } = await response.json();
+        const data: ChapterResponse & { error?: string } = await response.json();
         if (!response.ok) throw new Error(data.error || "Pasal belum bisa dimuat.");
         setChapter(data);
       } catch (loadError) {
         if (loadError instanceof DOMException && loadError.name === "AbortError") return;
         setError(loadError instanceof Error ? loadError.message : "Pasal belum bisa dimuat.");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }
 
     void loadChapter();
     return () => controller.abort();
-  }, [target, retryCount]);
+  }, [target.bookSlug, activeChapter, retryCount]);
 
   useEffect(() => {
     if (!chapter) return;
     const frame = window.requestAnimationFrame(() => {
-      const firstHighlighted = target.highlightVerses.find((verse) =>
+      const firstHighlighted = activeHighlights.find((verse) =>
         verseRefs.current.has(verse),
       );
       if (firstHighlighted) {
@@ -65,7 +72,20 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [chapter, target.highlightVerses]);
+  }, [chapter, activeHighlights]);
+
+  function handleNavigateChapter(targetChapter: number) {
+    if (
+      isLoading ||
+      targetChapter < 1 ||
+      (chapter && targetChapter > chapter.totalChapters)
+    ) {
+      return;
+    }
+    setActiveHighlights([]);
+    setActiveChapter(targetChapter);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -90,7 +110,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Baca pasal penuh</p>
             <h2 className="text-lg font-bold text-stone-900">
-              {chapter ? `${chapter.bookName} ${chapter.chapter}` : `Pasal ${target.chapter}`}
+              {chapter ? `${chapter.bookName} ${chapter.chapter}` : `Pasal ${activeChapter}`}
             </h2>
           </div>
           <button
@@ -102,7 +122,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
           </button>
         </header>
 
-        <div className="overflow-y-auto px-5 py-5 sm:px-7">
+        <div ref={scrollRef} className="overflow-y-auto px-5 py-5 sm:px-7">
           {!chapter && !error && (
             <div className="space-y-4" aria-label="Memuat pasal">
               {Array.from({ length: 8 }).map((_, index) => (
@@ -130,7 +150,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
           {chapter && (
             <div className="space-y-1">
               {chapter.verses.map((item) => {
-                const highlighted = target.highlightVerses.includes(item.verse);
+                const highlighted = activeHighlights.includes(item.verse);
                 return (
                   <div
                     key={item.verse}
@@ -150,6 +170,28 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
             </div>
           )}
         </div>
+
+        <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-stone-200 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => handleNavigateChapter(activeChapter - 1)}
+            disabled={activeChapter <= 1 || isLoading}
+            className="justify-self-start rounded-lg px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-50 disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent"
+          >
+            ← Sebelumnya
+          </button>
+          <span className="text-sm font-semibold text-stone-600">
+            Pasal {activeChapter} / {chapter?.totalChapters ?? "-"}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleNavigateChapter(activeChapter + 1)}
+            disabled={!chapter || activeChapter >= chapter.totalChapters || isLoading}
+            className="justify-self-end rounded-lg px-3 py-2 text-sm font-medium text-amber-900 hover:bg-amber-50 disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent"
+          >
+            Selanjutnya →
+          </button>
+        </footer>
       </section>
     </div>
   );

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { BIBLE_BOOKS } from "@/lib/bible-books";
+import type { ChapterResponse } from "@/lib/verse-types";
 
 export type BibleVerse = {
   verse: number;
@@ -39,12 +40,15 @@ export async function readBibleBook(bookSlug: string): Promise<BibleBookFile> {
   return data;
 }
 
-export async function readBibleChapter(bookSlug: string, chapter: number): Promise<BibleVerse[]> {
+export async function readBibleChapter(
+  bookSlug: string,
+  chapter: number,
+): Promise<ChapterResponse | null> {
   const data = await readBibleBook(bookSlug);
   const chapterVerses = data.chapters[String(chapter)];
-  if (!Array.isArray(chapterVerses)) return [];
+  if (!Array.isArray(chapterVerses)) return null;
 
-  return chapterVerses.flatMap((item): BibleVerse[] => {
+  const verses = chapterVerses.flatMap((item): BibleVerse[] => {
     if (
       item &&
       typeof item === "object" &&
@@ -58,6 +62,17 @@ export async function readBibleChapter(bookSlug: string, chapter: number): Promi
     }
     return [];
   });
+  const book = BIBLE_BOOKS[bookSlug];
+
+  return {
+    bookSlug,
+    bookName: book.name,
+    chapter,
+    totalChapters: Object.keys(data.chapters).filter((key) =>
+      /^\d+$/.test(key),
+    ).length,
+    verses,
+  };
 }
 
 export async function readBibleVerseRange(
@@ -66,8 +81,11 @@ export async function readBibleVerseRange(
   firstVerse: number,
   lastVerse: number,
 ) {
-  const chapterVerses = await readBibleChapter(bookSlug, chapter);
-  const verseTexts = new Map(chapterVerses.map((item) => [item.verse, item.text]));
+  const chapterData = await readBibleChapter(bookSlug, chapter);
+  if (!chapterData) {
+    throw new Error(`Chapter ${chapter} was not found in ${bookSlug}.`);
+  }
+  const verseTexts = new Map(chapterData.verses.map((item) => [item.verse, item.text]));
   const book = BIBLE_BOOKS[bookSlug];
   if (!book) throw new Error("Unsupported Bible book.");
 

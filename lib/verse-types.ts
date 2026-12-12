@@ -12,3 +12,14 @@ export type SearchHistoryItem = {
   query: string;
   verses: Verse[];
 };
+
+export type ChapterResponse = {
+  bookSlug: string;
+  bookName: string;
+  chapter: number;
+  totalChapters: number;
+  verses: {
+    verse: number;
+    text: string;
+  }[];
+};

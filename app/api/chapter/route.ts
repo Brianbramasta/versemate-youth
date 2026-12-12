@@ -16,8 +16,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const verses = await readBibleChapter(bookSlug, chapter);
-    if (verses.length === 0) {
+    const chapterData = await readBibleChapter(bookSlug, chapter);
+    if (!chapterData || chapterData.verses.length === 0) {
       return Response.json(
         { error: "Pasal tidak ditemukan atau nama kitab tidak valid." },
         { status: 404 },
@@ -25,11 +25,7 @@ export async function GET(request: Request) {
     }
 
     return Response.json(
-      {
-        bookName: BIBLE_BOOKS[bookSlug].name,
-        chapter,
-        verses,
-      },
+      chapterData,
       {
         headers: {
           "Cache-Control": "public, max-age=86400, s-maxage=86400",

@@ -46,6 +46,7 @@ versemate-youth/
 ## `lib/`
 
 - `verse-types.ts`: tipe hasil pencarian dan item riwayat.
+- `verse-types.ts`: juga berisi tipe `ChapterResponse` dengan `totalChapters` untuk navigasi pasal.
 - `prompt-pool.ts`: kumpulan quick prompt dan logika personalisasi.
 - `bible-books.ts`: whitelist 66 kitab beserta nama tampilan dan penempatan `pl/pb`; juga normalisasi slug.
 - `bible-reference.ts`: parser referensi menjadi `bookSlug`, `chapter`, dan `highlightVerses`.

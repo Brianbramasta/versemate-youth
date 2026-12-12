@@ -101,6 +101,22 @@ Dokumen ini merangkum perubahan nyata yang telah diimplementasikan pada sistem d
 - Memindahkan parser referensi ke `lib/bible-reference.ts`.
 - Memecahkan route pencarian agar tidak lagi mengulang daftar 66 kitab dan logika pembacaan file.
 
+## Versi Produk 1.3.1 - Navigasi Antar Pasal
+
+### Perubahan pada API
+
+- Respons `GET /api/chapter` sekarang menyertakan `bookSlug`, `bookName`, `chapter`, dan `totalChapters`.
+- Jumlah pasal dihitung dari key numerik pada objek `chapters` dataset JSON.
+
+### Perubahan pada modal
+
+- Menambahkan tombol **Sebelumnya** dan **Selanjutnya** di footer modal.
+- Menonaktifkan tombol berdasarkan batas pasal pertama dan pasal terakhir.
+- Menyimpan pasal aktif dan highlight aktif secara internal pada modal.
+- Mengosongkan highlight saat berpindah pasal.
+- Mengembalikan posisi scroll konten ke atas saat berpindah pasal.
+- Mereset pasal aktif dan highlight jika kartu ayat lain membuka modal.
+
 ## Perbandingan Kebutuhan PRD
 
 | Area PRD 1.0 | Kondisi Implementasi Saat Ini |
