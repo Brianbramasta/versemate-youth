@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -9,8 +9,9 @@ const WINDOW_MS = 60_000;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 150;
 const CACHE_VERSION = "verse-search-v1";
-const PRIMARY_MODEL = "gemini-3.5-flash";
+const PRIMARY_MODEL = "gemini-3.5-flash-lite";
 const requestsByIp = new Map<string, number[]>();
+export const preferredRegion = "sin1";
 
 type VerseData = {
   verses: {
@@ -140,7 +141,11 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
       responseMimeType: "application/json",
       responseSchema: verseSchema,
       temperature: 0.5,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 1024, // Lebih hemat daripada 4096
+      thinkingConfig: {
+        thinkingLevel: ThinkingLevel.MINIMAL, // Pengganti thinkingBudget untuk seri Gemini 3.5
+      },
+
     },
   });
 }
@@ -381,7 +386,7 @@ export async function POST(request: Request) {
         const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
         const fallbackAI =
           fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
-        response = await generateVerses(fallbackAI, "gemini-3.5-flash-lite", query);
+        response = await generateVerses(fallbackAI, "gemini-3.5-flash", query);
       }
 
       if (!response.text) {
