@@ -1,12 +1,14 @@
 "use client";
 
 import type { Verse } from "@/lib/verse-types";
+import type { ChapterTarget } from "@/components/chapter-modal";
 
 type VerseResultsProps = {
   verses: Verse[];
   copiedIndex: number | null;
   copyErrorIndex: number | null;
   onCopy: (verse: Verse, index: number) => void;
+  onReadChapter: (target: ChapterTarget) => void;
 };
 
 export function VerseResults({
@@ -14,6 +16,7 @@ export function VerseResults({
   copiedIndex,
   copyErrorIndex,
   onCopy,
+  onReadChapter,
 }: VerseResultsProps) {
   return (
     <section aria-live="polite" className="mt-8 space-y-4">
@@ -40,7 +43,20 @@ export function VerseResults({
               <p className="mt-1 text-[15px] leading-relaxed text-stone-700">{verse.practical_illustration}</p>
             </div>
           </div>
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                onReadChapter({
+                  bookSlug: verse.bookSlug,
+                  chapter: verse.chapter,
+                  highlightVerses: verse.highlightVerses,
+                })
+              }
+              className="rounded-lg border border-amber-300 px-4 py-1.5 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
+            >
+              Baca Pasal {verse.chapter}
+            </button>
             <button
               type="button"
               onClick={() => onCopy(verse, index)}

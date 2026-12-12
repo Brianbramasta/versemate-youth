@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/search-verse": ["./lib/**/*.json"],
+    "/api/chapter": ["./lib/**/*.json"],
   },
   cacheComponents: true,
   partialPrefetching: true,
