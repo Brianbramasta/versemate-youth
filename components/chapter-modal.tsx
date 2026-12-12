@@ -41,6 +41,23 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   }, []);
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
+    };
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
 
     async function loadChapter() {
@@ -108,7 +125,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
 
   return (
     <div
-      className={`chapter-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-stone-950/35 p-0 sm:items-center sm:p-6 ${
+      className={`chapter-modal-backdrop fixed inset-0 z-50 flex overscroll-none items-end justify-center bg-stone-950/35 p-0 sm:items-center sm:p-6 ${
         isClosing ? "chapter-modal-backdrop-closing" : ""
       }`}
       role="dialog"
@@ -137,7 +154,7 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
           </button>
         </header>
 
-        <div ref={scrollRef} className="overflow-y-auto px-5 py-5 sm:px-7">
+        <div ref={scrollRef} className="overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
           {!chapter && !error && (
             <div className="space-y-4" aria-label="Memuat pasal">
               {Array.from({ length: 8 }).map((_, index) => (
