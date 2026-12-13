@@ -68,8 +68,28 @@ export const BIBLE_BOOKS: Record<string, { testament: "pl" | "pb"; name: string 
 };
 
 export function normalizeBibleSlug(value: string): string {
-  return value
+  const normalized = value
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
+
+  if (BIBLE_BOOKS[normalized]) return normalized;
+
+  for (const [slug, book] of Object.entries(BIBLE_BOOKS)) {
+    if (
+      book.name
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_") === normalized
+    ) {
+      return slug;
+    }
+  }
+
+  const aliases: Record<string, string> = {
+    pengkhotbah: "pengkotbah",
+    zakharia: "zakaria",
+  };
+
+  return aliases[normalized] ?? normalized;
 }
