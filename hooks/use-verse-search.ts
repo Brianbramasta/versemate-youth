@@ -31,20 +31,9 @@ function normalizeVerse(value: unknown): Verse | null {
 
   return {
     reference: value.reference,
-    bookSlug:
-      "bookSlug" in value && typeof value.bookSlug === "string"
-        ? value.bookSlug
-        : parsed.bookSlug,
-    chapter:
-      "chapter" in value && typeof value.chapter === "number"
-        ? value.chapter
-        : parsed.chapter,
-    highlightVerses:
-      "highlightVerses" in value &&
-      Array.isArray(value.highlightVerses) &&
-      value.highlightVerses.every((verse) => typeof verse === "number")
-        ? value.highlightVerses
-        : parsed.highlightVerses,
+    bookSlug: parsed.bookSlug,
+    chapter: parsed.chapter,
+    highlightVerses: parsed.highlightVerses,
     text: value.text,
     context_summary: value.context_summary,
     practical_illustration: value.practical_illustration,
