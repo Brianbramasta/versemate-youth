@@ -6,11 +6,33 @@ export type ParsedBibleReference = {
   highlightVerses: number[];
 };
 
-export function sanitizeBibleText(text: string): string {
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const BOOK_NAMES_PATTERN = Array.from(
+  new Set(Object.values(BIBLE_BOOKS).map((book) => book.name)),
+)
+  .sort((a, b) => b.length - a.length)
+  .map(escapeRegex)
+  .join("|");
+
+const INLINE_CROSS_REF_REGEX = new RegExp(
+  `\\s*(?:${BOOK_NAMES_PATTERN})\\.?(?:\\s+)\\d+[.:]\\d+(?:\\s*[-–—]\\s*\\d+)?(?:\\s+\\d+)?`,
+  "g",
+);
+
+export function cleanBibleVerseText(text: string): string {
   return text
     .replace(/[/*]/g, "")
+    .replace(INLINE_CROSS_REF_REGEX, "")
     .replace(/\s+/g, " ")
+    .replace(/""+/g, '"')
     .trim();
+}
+
+export function sanitizeBibleText(text: string): string {
+  return cleanBibleVerseText(text);
 }
 
 export function parseBibleReference(reference: string): ParsedBibleReference | null {
