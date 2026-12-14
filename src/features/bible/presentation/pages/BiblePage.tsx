@@ -10,6 +10,7 @@ import { VerseResults } from "@/src/features/bible/presentation/components/verse
 import { VerseStoryTemplate } from "@/src/features/bible/presentation/components/VerseStoryTemplate";
 import { useVerseSearch } from "@/src/features/bible/presentation/hooks/use-verse-search";
 import { useShareVerseImage } from "@/src/features/bible/presentation/hooks/useShareVerseImage";
+import { sanitizeBibleText } from "@/src/shared/lib/bible-reference";
 
 export function BiblePage() {
   const [selectedChapter, setSelectedChapter] = useState<ChapterTarget | null>(null);
@@ -43,6 +44,9 @@ export function BiblePage() {
     copyVerse,
     selectHistoryItem,
   } = useVerseSearch();
+  const cleanActiveVerseText = activeVerse
+    ? sanitizeBibleText(activeVerse.text)
+    : "";
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-2xl px-5 py-8 sm:py-12">
@@ -105,8 +109,8 @@ export function BiblePage() {
                 </span>
               </div>
               <div className="my-auto space-y-4">
-                <p className={`font-serif leading-[1.5] ${storyTheme === "cream" ? "text-[#292524]" : "text-slate-50"} ${activeVerse.text.length > 260 ? "text-[14px]" : "text-[17px]"}`}>
-                  &ldquo;{activeVerse.text}&rdquo;
+                <p className={`font-serif leading-[1.5] ${storyTheme === "cream" ? "text-[#292524]" : "text-slate-50"} ${cleanActiveVerseText.length > 260 ? "text-[14px]" : "text-[17px]"}`}>
+                  &ldquo;{cleanActiveVerseText}&rdquo;
                 </p>
                 <div className={`flex items-center justify-between border-t pt-3 ${storyTheme === "cream" ? "border-stone-300" : "border-white/15"}`}>
                   <span className={`text-[15px] font-bold ${storyTheme === "cream" ? "text-amber-800" : "text-amber-300"}`}>{activeVerse.reference}</span>

@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import type { Verse } from "@/src/shared/lib/verse-types";
 import type { StoryTheme } from "@/src/features/bible/presentation/hooks/useShareVerseImage";
+import { sanitizeBibleText } from "@/src/shared/lib/bible-reference";
 
 interface VerseStoryTemplateProps {
   verse: Verse | null;
@@ -18,9 +19,10 @@ export function VerseStoryTemplate({
   showReflection,
 }: VerseStoryTemplateProps) {
   if (!verse) return null;
+  const cleanVerseText = sanitizeBibleText(verse.text);
 
   const verseFontSize =
-    verse.text.length > 260
+    cleanVerseText.length > 260
       ? "text-[34px] leading-[1.55]"
       : "text-[42px] leading-[1.5]";
   const isCream = theme === "cream";
@@ -47,7 +49,7 @@ export function VerseStoryTemplate({
 
         <div className="my-auto space-y-12">
           <p className={`${verseFontSize} font-serif ${isCream ? "text-[#292524]" : "text-slate-50"}`}>
-            &ldquo;{verse.text}&rdquo;
+            &ldquo;{cleanVerseText}&rdquo;
           </p>
 
           <div className={`pt-4 border-t flex items-center justify-between ${isCream ? "border-stone-300" : "border-white/15"}`}>

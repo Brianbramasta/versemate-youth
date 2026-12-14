@@ -1,6 +1,9 @@
 import type { Verse } from "@/src/features/bible/domain/entities/Bible";
 import type { VerseDTO } from "@/src/features/bible/data/dtos/VerseDTO";
-import { parseBibleReference } from "@/src/shared/lib/bible-reference";
+import {
+  parseBibleReference,
+  sanitizeBibleText,
+} from "@/src/shared/lib/bible-reference";
 
 export class VerseMapper {
   static toEntity(dto: unknown): Verse | null {
@@ -21,7 +24,7 @@ export class VerseMapper {
       bookSlug: parsed.bookSlug,
       chapter: parsed.chapter,
       highlightVerses: parsed.highlightVerses,
-      text: value.text,
+      text: sanitizeBibleText(value.text),
       context_summary: value.context_summary,
       practical_illustration: value.practical_illustration,
     };

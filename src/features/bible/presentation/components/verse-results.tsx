@@ -2,6 +2,7 @@
 
 import type { Verse } from "@/src/shared/lib/verse-types";
 import type { ChapterTarget } from "@/src/features/bible/presentation/components/chapter-modal";
+import { sanitizeBibleText } from "@/src/shared/lib/bible-reference";
 
 type VerseResultsProps = {
   verses: Verse[];
@@ -33,7 +34,7 @@ export function VerseResults({
         >
           <h2 className="text-lg font-bold text-amber-900">{verse.reference}</h2>
           <p className="verse-text mt-2 text-[17px] italic leading-relaxed text-stone-800">
-            &ldquo;{verse.text}&rdquo;
+            &ldquo;{sanitizeBibleText(verse.text)}&rdquo;
           </p>
           <div className="mt-4 space-y-3 border-t border-stone-200 pt-4">
             <div>
@@ -45,7 +46,7 @@ export function VerseResults({
               <p className="mt-1 text-[15px] leading-relaxed text-stone-700">{verse.practical_illustration}</p>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={() =>
@@ -55,32 +56,44 @@ export function VerseResults({
                   highlightVerses: verse.highlightVerses,
                 })
               }
-              className="rounded-lg border border-amber-300 px-4 py-1.5 text-sm font-medium text-amber-900 transition hover:bg-amber-50"
+              className="rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
             >
               Baca Pasal {verse.chapter}
             </button>
-            <button
-              type="button"
-              onClick={() => onCopy(verse, index)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-                copiedIndex === index
-                  ? "bg-amber-100 text-amber-900"
-                  : "bg-stone-100 text-stone-700 hover:bg-stone-200"
-              }`}
-            >
-              {copiedIndex === index
-                ? "Tersalin ✓"
-                : copyErrorIndex === index
-                  ? "Gagal menyalin"
-                  : "Salin"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onPreview(verse)}
-              className="rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
-            >
-              Pratinjau Gambar
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onCopy(verse, index)}
+                className={`rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium transition hover:border-stone-300 hover:bg-stone-100 ${
+                  copiedIndex === index ? "text-amber-900" : "text-stone-700"
+                }`}
+              >
+                {copiedIndex === index
+                  ? "Tersalin ✓"
+                  : copyErrorIndex === index
+                    ? "Gagal menyalin"
+                    : "Salin"}
+              </button>
+              <button
+                type="button"
+                onClick={() => onPreview(verse)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="h-4 w-4"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <circle cx="8.5" cy="10" r="1.5" />
+                  <path d="M6 17l4.5-4.5 3 3 2-2L19 17" />
+                </svg>
+                Buat Gambar
+              </button>
+            </div>
           </div>
         </article>
       ))}

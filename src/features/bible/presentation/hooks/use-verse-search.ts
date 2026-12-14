@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { sanitizeBibleText } from "@/src/shared/lib/bible-reference";
 import {
   getDailyPromptSeed,
   getPersonalizedPrompts,
@@ -63,7 +64,7 @@ export function useVerseSearch() {
   }
 
   async function copyVerse(verse: Verse, index: number) {
-    const text = `${verse.reference}\n"${verse.text}"\n\nKonteks: ${verse.context_summary}\n\nIlustrasi: ${verse.practical_illustration}`;
+    const text = `${verse.reference}\n"${sanitizeBibleText(verse.text)}"\n\nKonteks: ${verse.context_summary}\n\nIlustrasi: ${verse.practical_illustration}`;
 
     try {
       await navigator.clipboard.writeText(text);

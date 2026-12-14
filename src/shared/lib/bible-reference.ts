@@ -6,6 +6,13 @@ export type ParsedBibleReference = {
   highlightVerses: number[];
 };
 
+export function sanitizeBibleText(text: string): string {
+  return text
+    .replace(/[/*]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function parseBibleReference(reference: string): ParsedBibleReference | null {
   const match = /^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/.exec(reference.trim());
   if (!match) return null;
