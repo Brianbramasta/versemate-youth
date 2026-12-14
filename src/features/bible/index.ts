@@ -4,5 +4,7 @@ export type { ChapterTarget } from "@/src/features/bible/presentation/components
 export { SearchForm } from "@/src/features/bible/presentation/components/search-form";
 export { LoadingVerses, SearchError } from "@/src/features/bible/presentation/components/search-status";
 export { VerseResults } from "@/src/features/bible/presentation/components/verse-results";
+export { VerseStoryTemplate } from "@/src/features/bible/presentation/components/VerseStoryTemplate";
 export { useVerseSearch } from "@/src/features/bible/presentation/hooks/use-verse-search";
+export { useShareVerseImage } from "@/src/features/bible/presentation/hooks/useShareVerseImage";
 export { BiblePage } from "@/src/features/bible/presentation/pages/BiblePage";

@@ -9,6 +9,7 @@ type VerseResultsProps = {
   copyErrorIndex: number | null;
   onCopy: (verse: Verse, index: number) => void;
   onReadChapter: (target: ChapterTarget) => void;
+  onPreview: (verse: Verse) => void;
 };
 
 export function VerseResults({
@@ -17,6 +18,7 @@ export function VerseResults({
   copyErrorIndex,
   onCopy,
   onReadChapter,
+  onPreview,
 }: VerseResultsProps) {
   return (
     <section aria-live="polite" className="mt-8 space-y-4">
@@ -71,6 +73,13 @@ export function VerseResults({
                 : copyErrorIndex === index
                   ? "Gagal menyalin"
                   : "Salin"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onPreview(verse)}
+              className="rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
+            >
+              Pratinjau Gambar
             </button>
           </div>
         </article>
