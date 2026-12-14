@@ -4,14 +4,6 @@ import { useRef, useState } from "react";
 import { elementToPngBlob } from "@/src/infrastructure/media/imageGenerator";
 import type { Verse } from "@/src/shared/lib/verse-types";
 
-function waitForTemplateRender(): Promise<void> {
-  return new Promise((resolve) => {
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => resolve());
-    });
-  });
-}
-
 export function useShareVerseImage() {
   const templateRef = useRef<HTMLDivElement | null>(null);
   const [activeVerse, setActiveVerse] = useState<Verse | null>(null);
@@ -38,10 +30,8 @@ export function useShareVerseImage() {
     setActiveVerse(verse);
 
     try {
-      await waitForTemplateRender();
-
       if (!templateRef.current) {
-        throw new Error("Template gambar ayat belum siap.");
+        throw new Error("Template gambar ayat belum tersedia.");
       }
 
       const blob = await elementToPngBlob(templateRef.current, {
@@ -56,17 +46,20 @@ export function useShareVerseImage() {
         .toLowerCase() || "ayat"}.png`;
       const file = new File([blob], safeFileName, { type: "image/png" });
 
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          files: [file],
-          title: verse.reference,
-          text: `${verse.reference} — VerseMate Youth`,
-        });
-        return;
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        let canShareFiles = false;
+        if (typeof navigator.canShare === "function") {
+          canShareFiles = navigator.canShare({ files: [file] });
+        }
+
+        if (canShareFiles) {
+          await navigator.share({
+            files: [file],
+            title: verse.reference,
+            text: `${verse.reference} — VerseMate Youth`,
+          });
+          return;
+        }
       }
 
       const url = URL.createObjectURL(blob);
@@ -78,13 +71,24 @@ export function useShareVerseImage() {
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
+      const errorName =
+        error && typeof error === "object" && "name" in error
+          ? String(error.name)
+          : "";
+
+      if (errorName === "AbortError") return;
+
+      if (errorName === "NotAllowedError") {
+        setShareError("Browser menolak berbagi. Buka halaman lewat HTTPS dan coba lagi.");
         return;
       }
-      if (error instanceof Error && error.name === "AbortError") {
+
+      if (errorName === "InvalidStateError") {
+        setShareError("Panggilan berbagi masih aktif. Tutup dialog berbagi lalu coba lagi.");
         return;
       }
-      setShareError("Gambar belum bisa dibuat. Coba lagi sebentar ya.");
+
+      setShareError("Gambar belum bisa dibuat atau browser menolak berbagi. Coba lagi.");
     } finally {
       setIsGenerating(false);
     }
