@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import type { SearchHistoryItem } from "@/lib/verse-types";
+import type { SearchHistoryItem } from "@/src/shared/lib/verse-types";
 
 type AppHeaderProps = {
   historyOpen: boolean;

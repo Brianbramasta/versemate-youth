@@ -1,4 +1,4 @@
-import { BIBLE_BOOKS, normalizeBibleSlug } from "@/lib/bible-books";
+import { BIBLE_BOOKS, normalizeBibleSlug } from "@/src/shared/lib/bible-books";
 
 export type ParsedBibleReference = {
   bookSlug: string;

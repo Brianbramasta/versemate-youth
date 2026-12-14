@@ -1,7 +1,9 @@
-import { BIBLE_BOOKS, normalizeBibleSlug } from "@/lib/bible-books";
-import { readBibleChapter } from "@/lib/bible-data";
+import "server-only";
 
-export async function GET(request: Request) {
+import { BIBLE_BOOKS, normalizeBibleSlug } from "@/src/shared/lib/bible-books";
+import { readBibleChapter } from "@/src/features/bible/data/sources/bible-data";
+
+export async function getChapter(request: Request) {
   const url = new URL(request.url);
   const rawBook = url.searchParams.get("book");
   const rawChapter = url.searchParams.get("chapter");

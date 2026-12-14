@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 
-import { AppHeader } from "@/components/app-header";
-import { ChapterModal, type ChapterTarget } from "@/components/chapter-modal";
-import { SearchForm } from "@/components/search-form";
-import { LoadingVerses, SearchError } from "@/components/search-status";
-import { VerseResults } from "@/components/verse-results";
-import { useVerseSearch } from "@/hooks/use-verse-search";
+import {
+  AppHeader,
+  ChapterModal,
+  LoadingVerses,
+  SearchError,
+  SearchForm,
+  VerseResults,
+  useVerseSearch,
+  type ChapterTarget,
+} from "@/src/features/bible";
 
 export default function Home() {
   const [selectedChapter, setSelectedChapter] = useState<ChapterTarget | null>(null);

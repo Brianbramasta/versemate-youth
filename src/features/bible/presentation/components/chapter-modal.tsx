@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChapterResponse } from "@/lib/verse-types";
+import type { ChapterResponse } from "@/src/shared/lib/verse-types";
 
 export type ChapterTarget = {
   bookSlug: string;

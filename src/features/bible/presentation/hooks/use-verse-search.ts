@@ -6,9 +6,9 @@ import {
   getPersonalizedPrompts,
   MAX_SEARCH_HISTORY,
   SEARCH_HISTORY_KEY,
-} from "@/lib/prompt-pool";
-import type { SearchHistoryItem, Verse } from "@/lib/verse-types";
-import { parseBibleReference } from "@/lib/bible-reference";
+} from "@/src/shared/lib/prompt-pool";
+import type { SearchHistoryItem, Verse } from "@/src/shared/lib/verse-types";
+import { parseBibleReference } from "@/src/shared/lib/bible-reference";
 
 function normalizeVerse(value: unknown): Verse | null {
   if (

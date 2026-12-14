@@ -11,7 +11,7 @@ Aplikasi Alkitab konvensional umumnya hanya mendukung pencarian berbasis kata ku
 
 ## Fitur Utama
 * **Natural Language Search:** Pengguna cukup mengetikkan situasi atau perasaan mereka (maksimal 250 karakter) dengan bahasa sehari-hari.
-* **100% Verified Terjemahan Baru (TB) Text:** Menggabungkan kecerdasan kontekstual LLM dengan *lookup* dataset JSON Alkitab lokal (66 kitab di `lib/pl` dan `lib/pb`) sehingga teks ayat terjamin akurat kata per kata tanpa halusinasi AI.
+* **100% Verified Terjemahan Baru (TB) Text:** Menggabungkan kecerdasan kontekstual LLM dengan *lookup* dataset JSON Alkitab lokal (66 kitab di `src/features/bible/data/sources/pl` dan `src/features/bible/data/sources/pb`) sehingga teks ayat terjamin akurat kata per kata tanpa halusinasi AI.
 * **Konteks & Ilustrasi Praktis:** Setiap rekomendasi menyajikan tepat 3 kartu ayat yang dilengkapi ringkasan konteks dan analogi kehidupan sehari-hari.
 * **Quick Prompts & One-Click Copy:** 4 contoh pergumulan siap klik (*Insecure lihat teman*, *Capek & jalan di tempat*, *Cemas masa depan*, *Kesepian*) serta tombol salin instan lengkap dengan format kutipan ayat, konteks, dan ilustrasi untuk dibagikan ke WhatsApp.
 * **Mobile-First & Accessible UI:** Antarmuka bernuansa hangat (`amber` & `stone`) dengan *skeleton loading*, perlindungan *anti-double submit*, dan dukungan `aria-live` untuk aksesibilitas.
@@ -24,7 +24,7 @@ Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan taha
 
 1. **Hybrid AI + Local JSON Lookup (Zero External Latency):**
    * Gemini API berperan memahami konteks bahasa pengguna dan mengembalikan metadata referensi terstruktur (`testament`, `book_slug`, `chapter`, `verse`) menggunakan fitur **Structured Outputs (`responseSchema`)** dengan `temperature: 0.5`.
-   * Server Next.js (`app/api/search-verse/route.ts`) memvalidasi respons AI menggunakan *type guard* ketat, lalu membaca dataset JSON lokal (`lib/pl/*.json` dan `lib/pb/*.json`) secara *asynchronous* (`node:fs/promises`) untuk menarik teks ayat asli (mendukung ayat tunggal maupun rentang ayat seperti `6-7`).
+   * Server feature (`src/features/bible/server.ts`) memvalidasi respons AI menggunakan *type guard* ketat, lalu membaca dataset JSON lokal (`src/features/bible/data/sources/pl/*.json` dan `src/features/bible/data/sources/pb/*.json`) secara *asynchronous* (`node:fs/promises`) untuk menarik teks ayat asli (mendukung ayat tunggal maupun rentang ayat seperti `6-7`). Route Handler di `src/app/api/search-verse/route.ts` tetap tipis.
 2. **Resilience, Caching & Quota Protection:**
    * **Server-Side In-Memory Caching:** Menyimpan hasil kueri yang telah dinormalisasi ke dalam `Map` di memori server (TTL 12 jam, kapasitas maksimal 150 entri FIFO, dilengkapi header diagnostik `X-Cache: HIT/MISS`) sehingga permintaan berulang atau klik *Quick Prompts* dilayani dalam 0 ms tanpa memotong kuota AI.
    * **Automatic Model Fallback:** Jika model utama (`gemini-2.5-flash`) terkena *rate limit* (`429`), sistem otomatis beralih ke model cadangan (`gemini-2.5-flash-lite`) serta mendukung opsi kunci API cadangan (`GEMINI_FALLBACK_API_KEY`).
@@ -38,7 +38,7 @@ Untuk menjaga performa tetap cepat, hemat biaya (*free-tier friendly*), dan taha
 * **Framework:** Next.js (App Router) & TypeScript
 * **Styling:** Tailwind CSS & Custom SVG Icons
 * **AI Engine:** Google Gemini API (`@google/genai`)
-* **Data Storage:** Static Local JSON (`lib/pl` & `lib/pb`)
+* **Data Storage:** Static Local JSON (`src/features/bible/data/sources/pl` & `src/features/bible/data/sources/pb`)
 * **Deployment:** Vercel
 
 ---

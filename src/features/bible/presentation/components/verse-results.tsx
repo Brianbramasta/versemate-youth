@@ -1,7 +1,7 @@
 "use client";
 
-import type { Verse } from "@/lib/verse-types";
-import type { ChapterTarget } from "@/components/chapter-modal";
+import type { Verse } from "@/src/shared/lib/verse-types";
+import type { ChapterTarget } from "@/src/features/bible/presentation/components/chapter-modal";
 
 type VerseResultsProps = {
   verses: Verse[];

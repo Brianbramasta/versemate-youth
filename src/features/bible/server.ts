@@ -1,7 +1,9 @@
+import "server-only";
+
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { createHash } from "node:crypto";
-import { BIBLE_BOOKS } from "@/lib/bible-books";
-import { readBibleVerseRange } from "@/lib/bible-data";
+import { BIBLE_BOOKS } from "@/src/shared/lib/bible-books";
+import { readBibleVerseRange } from "@/src/features/bible/data/sources/bible-data";
 
 // Batas pemanggilan Gemini dan ukuran cache per proses server.
 const RATE_LIMIT = 20;
@@ -202,7 +204,7 @@ function isRateLimited(ip: string, now: number): boolean {
 }
 
 // Memvalidasi request, melayani cache atau proses serentak, lalu memanggil Gemini saat cache miss.
-export async function POST(request: Request) {
+export async function postVerseSearch(request: Request) {
   let body: unknown;
 
   try {

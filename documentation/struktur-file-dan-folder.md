@@ -1,37 +1,56 @@
 # Struktur File dan Folder VerseMate Youth
 
 Dokumen ini menjelaskan struktur source code utama dan pembagian tanggung jawab pada aplikasi versi 1.3.
+Struktur mengikuti arsitektur berbasis fitur yang dijelaskan di `documentation/rule/rule.md`.
 
 ## Ringkasan Direktori
 
 ```text
 versemate-youth/
-├── app/
-│   ├── api/
-│   │   ├── chapter/
-│   │   │   └── route.ts
-│   │   └── search-verse/
-│   │       └── route.ts
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx
-├── components/
-├── hooks/
-├── lib/
-│   ├── pl/
-│   └── pb/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── chapter/route.ts
+│   │   │   └── search-verse/route.ts
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── icon.png
+│   │   └── page.tsx
+│   ├── features/
+│   │   └── bible/
+│   │       ├── index.ts
+│   │       ├── server.ts
+│   │       ├── chapter-server.ts
+│   │       ├── presentation/
+│   │       │   ├── components/
+│   │       │   ├── hooks/
+│   │       │   └── pages/
+│   │       └── data/
+│   │           ├── sources/
+│   │           │   ├── bible-data.ts
+│   │           │   ├── pl/
+│   │           │   └── pb/
+│   │           ├── dtos/
+│   │           ├── mappers/
+│   │           └── repositories/
+│   ├── infrastructure/
+│   │   ├── api/
+│   │   └── database/
+│   └── shared/
+│       └── lib/
+├── public/
 └── documentation/
 ```
 
-## `app/`
+## `src/app/`
 
-- `app/page.tsx`: halaman utama; menyimpan state modal pasal yang dipilih.
-- `app/layout.tsx`: metadata dan pembungkus layout aplikasi.
-- `app/globals.css`: stylesheet global dan style khusus aplikasi.
-- `app/api/search-verse/route.ts`: menerima kueri pencarian melalui `POST`, memanggil Gemini, lalu mengubah referensi menjadi teks ayat lokal.
-- `app/api/chapter/route.ts`: menerima `GET /api/chapter?book=<slug>&chapter=<nomor>`, memvalidasi whitelist kitab, dan membaca pasal penuh dari JSON lokal.
+- `src/app/page.tsx`: halaman utama tipis yang memanggil public API feature `bible`.
+- `src/app/layout.tsx`: metadata dan pembungkus layout aplikasi.
+- `src/app/globals.css`: stylesheet global dan style khusus aplikasi.
+- `src/app/api/search-verse/route.ts`: adapter HTTP tipis untuk pencarian ayat.
+- `src/app/api/chapter/route.ts`: adapter HTTP tipis untuk pembaca pasal.
 
-## `components/`
+## `src/features/bible/presentation/components/`
 
 - `app-header.tsx`: header dan kontrol riwayat pencarian.
 - `search-form.tsx`: input kueri dan quick prompt.
@@ -39,20 +58,20 @@ versemate-youth/
 - `verse-results.tsx`: kartu hasil ayat beserta tombol Salin dan Baca Pasal.
 - `chapter-modal.tsx`: drawer/modal pasal responsif, loading, retry, auto-scroll, dan highlight ayat.
 
-## `hooks/`
+## `src/features/bible/presentation/hooks/`
 
 - `use-verse-search.ts`: mengelola kueri, hasil pencarian, cache riwayat `localStorage`, salin teks, quick prompt, loading, dan error.
 
-## `lib/`
+## `src/shared/lib/` dan `src/features/bible/data/sources/`
 
 - `verse-types.ts`: tipe hasil pencarian dan item riwayat.
 - `verse-types.ts`: juga berisi tipe `ChapterResponse` dengan `totalChapters` untuk navigasi pasal.
 - `prompt-pool.ts`: kumpulan quick prompt dan logika personalisasi.
 - `bible-books.ts`: whitelist 66 kitab beserta nama tampilan dan penempatan `pl/pb`; juga normalisasi slug.
 - `bible-reference.ts`: parser referensi menjadi `bookSlug`, `chapter`, dan `highlightVerses`.
-- `bible-data.ts`: pembacaan dan validasi dataset JSON lokal melalui `node:fs/promises`.
-- `pl/`: dataset 39 kitab Perjanjian Lama.
-- `pb/`: dataset 27 kitab Perjanjian Baru.
+- `src/features/bible/data/sources/bible-data.ts`: pembacaan dan validasi dataset JSON lokal melalui `node:fs/promises`.
+- `src/features/bible/data/sources/pl/`: dataset 39 kitab Perjanjian Lama.
+- `src/features/bible/data/sources/pb/`: dataset 27 kitab Perjanjian Baru.
 
 ## `documentation/`
 
@@ -65,18 +84,18 @@ versemate-youth/
 
 ## Alur Pembaca Pasal
 
-1. `use-verse-search.ts` menerima hasil pencarian dari `/api/search-verse`.
+1. `src/features/bible/presentation/hooks/use-verse-search.ts` menerima hasil pencarian dari `/api/search-verse`.
 2. Respons pencarian memiliki `reference`, `bookSlug`, `chapter`, `highlightVerses`, teks, konteks, dan ilustrasi.
 3. `verse-results.tsx` menampilkan tombol **Baca Pasal** menggunakan metadata tersebut.
-4. `app/page.tsx` menyimpan target pasal pada state `selectedChapter`.
+4. `src/app/page.tsx` menyimpan target pasal pada state `selectedChapter`.
 5. `chapter-modal.tsx` memanggil `GET /api/chapter`.
-6. `app/api/chapter/route.ts` memvalidasi parameter dan memanggil `readBibleChapter`.
-7. `bible-data.ts` membaca file JSON yang sesuai dari `lib/pl` atau `lib/pb`.
+6. `src/app/api/chapter/route.ts` meneruskan request ke `chapter-server.ts`.
+7. `bible-data.ts` membaca file JSON yang sesuai dari `data/sources/pl` atau `data/sources/pb`.
 8. Modal menampilkan seluruh ayat, menyorot rentang target, dan melakukan auto-scroll.
 
 ## Konvensi Pemeliharaan
 
-- Tambahkan kitab baru hanya pada `lib/bible-books.ts` dan dataset JSON yang sesuai.
+- Tambahkan kitab baru hanya pada `src/shared/lib/bible-books.ts` dan dataset JSON yang sesuai.
 - Jangan membaca file berdasarkan input bebas; selalu gunakan whitelist dan helper `bible-data`.
 - Pertahankan metadata terstruktur agar komponen frontend tidak perlu parsing referensi secara manual.
 - Pisahkan Route Handler tipis dari helper data dan logika lintas batas jika ukuran route bertambah.

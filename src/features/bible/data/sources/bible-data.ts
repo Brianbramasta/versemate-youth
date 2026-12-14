@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { BIBLE_BOOKS } from "@/lib/bible-books";
-import type { ChapterResponse } from "@/lib/verse-types";
+import { BIBLE_BOOKS } from "@/src/shared/lib/bible-books";
+import type { ChapterResponse } from "@/src/shared/lib/verse-types";
 
 export type BibleVerse = {
   verse: number;
@@ -31,7 +31,16 @@ export async function readBibleBook(bookSlug: string): Promise<BibleBookFile> {
   const book = BIBLE_BOOKS[bookSlug];
   if (!book) throw new Error("Unsupported Bible book.");
 
-  const filePath = join(process.cwd(), "lib", book.testament, `${bookSlug}.json`);
+  const filePath = join(
+    process.cwd(),
+    "src",
+    "features",
+    "bible",
+    "data",
+    "sources",
+    book.testament,
+    `${bookSlug}.json`,
+  );
   const content = await readFile(filePath, "utf8");
   const data: unknown = JSON.parse(content);
   if (!isBibleBookFile(data, bookSlug)) {

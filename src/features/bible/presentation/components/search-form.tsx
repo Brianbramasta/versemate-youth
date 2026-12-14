@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { PromptItem } from "@/lib/prompt-pool";
+import type { PromptItem } from "@/src/shared/lib/prompt-pool";
 
 type SearchFormProps = {
   query: string;
