@@ -7,7 +7,7 @@ Dokumen ini berisi kumpulan ide pengembangan jangka menengah untuk **VerseMate Y
 ## 1. Fitur Viralitas & Berbagi (Pertumbuhan Organik)
 Saat ini, fitur berbagi baru sebatas menyalin teks ke clipboard. Karena target penggunanya adalah anak muda (17–28 tahun) dan pemimpin komsel, konten visual jauh lebih mudah menyebar:
 
-- [ ] **Generate Gambar Ayat (Share to IG Story / WA Status)**
+- [x] **Generate Gambar Ayat (Share to IG Story / WA Status)**
   - Gunakan `html-to-image` atau `@vercel/og` di sisi client/edge untuk mengubah kartu ayat menjadi gambar estetik siap unggah, lengkap dengan watermark halus aplikasi.
 - [ ] **Mode Pemimpin Komsel (Icebreaker / Pertanyaan Diskusi)**
   - Tambahkan toggle atau tombol opsional di setiap kartu untuk memunculkan 1–2 pertanyaan diskusi singkat berdasarkan ayat tersebut, sesuai dengan persona kedua di PRD.
