@@ -60,7 +60,7 @@ export function VerseResults({
             >
               Baca Pasal {verse.chapter}
             </button>
-            <div className="flex flex-no-wrap md:flex-wrap items-center gap-2 w-full md:w-fit">
+            <div className="flex flex-wrap  items-center gap-2 w-full md:w-fit">
               <button
                 type="button"
                 onClick={() => onCopy(verse, index)}
@@ -77,7 +77,7 @@ export function VerseResults({
               <button
                 type="button"
                 onClick={() => onPreview(verse)}
-                className="w-full md:w-fit inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
+                className="w-full md:w-fit inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800 flex items-center justify-center"
               >
                 <svg
                   aria-hidden="true"
@@ -91,7 +91,7 @@ export function VerseResults({
                   <circle cx="8.5" cy="10" r="1.5" />
                   <path d="M6 17l4.5-4.5 3 3 2-2L19 17" />
                 </svg>
-                Buat Gambar
+                Bagikan Ayat
               </button>
             </div>
           </div>
