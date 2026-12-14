@@ -9,7 +9,7 @@ export type StoryTheme = "dark" | "cream";
 export function useShareVerseImage() {
   const templateRef = useRef<HTMLDivElement | null>(null);
   const [activeVerse, setActiveVerse] = useState<Verse | null>(null);
-  const [storyTheme, setStoryTheme] = useState<StoryTheme>("dark");
+  const [storyTheme, setStoryTheme] = useState<StoryTheme>("cream");
   const [showReflection, setShowReflection] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [shareError, setShareError] = useState("");
