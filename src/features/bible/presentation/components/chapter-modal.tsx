@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import type { ChapterResponse } from "@/src/shared/lib/verse-types";
 import { BibleClientContainer } from "@/src/features/bible/di/BibleClientContainer";
 
 export type ChapterTarget = {
@@ -18,12 +17,9 @@ type ChapterModalProps = {
 };
 
 export function ChapterModal({ target, onClose }: ChapterModalProps) {
-  const [chapter, setChapter] = useState<ChapterResponse | null>(null);
-  const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
   const [activeChapter, setActiveChapter] = useState(target.chapter);
   const [activeHighlights, setActiveHighlights] = useState(target.highlightVerses);
-  const [isLoading, setIsLoading] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
   const verseRefs = useRef(new Map<number, HTMLDivElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -39,6 +35,15 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
       return response.data;
     },
   });
+  const chapter = chapterQuery.data ?? null;
+  const isLoading = chapterQuery.isPending || chapterQuery.isFetching;
+  const error = chapterQuery.isError
+    ? axios.isAxiosError<{ error?: string }>(chapterQuery.error)
+      ? chapterQuery.error.response?.data?.error || "Pasal belum bisa dimuat."
+      : chapterQuery.error instanceof Error
+        ? chapterQuery.error.message
+        : "Pasal belum bisa dimuat."
+    : "";
 
   const closeModal = useCallback(() => {
     if (isClosing) return;
@@ -72,24 +77,6 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   }, []);
 
   useEffect(() => {
-    if (chapterQuery.isSuccess) {
-      setChapter(chapterQuery.data);
-      setError("");
-      setIsLoading(false);
-    } else if (chapterQuery.isError) {
-      const message = axios.isAxiosError<{ error?: string }>(chapterQuery.error)
-        ? chapterQuery.error.response?.data?.error || "Pasal belum bisa dimuat."
-        : chapterQuery.error instanceof Error
-          ? chapterQuery.error.message
-          : "Pasal belum bisa dimuat.";
-      setError(message);
-      setIsLoading(false);
-    } else if (chapterQuery.isPending) {
-      setIsLoading(true);
-    }
-  }, [chapterQuery.isSuccess, chapterQuery.isError, chapterQuery.isPending, chapterQuery.data, chapterQuery.error]);
-
-  useEffect(() => {
     if (!chapter) return;
     const frame = window.requestAnimationFrame(() => {
       const firstHighlighted = activeHighlights.find((verse) =>
@@ -112,9 +99,6 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
     ) {
       return;
     }
-    setChapter(null);
-    setError("");
-    setIsLoading(true);
     setActiveHighlights([]);
     setActiveChapter(targetChapter);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -177,10 +161,8 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setChapter(null);
-                  setError("");
-                  setIsLoading(true);
                   setRetryCount((count) => count + 1);
+                  void chapterQuery.refetch();
                 }}
                 className="mt-4 rounded-lg bg-amber-800 px-4 py-2 text-sm font-medium text-white"
               >
