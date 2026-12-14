@@ -14,7 +14,12 @@ const WINDOW_MS = 60_000;
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 150;
 const CACHE_VERSION = "verse-search-v1";
-const PRIMARY_MODEL = "gemini-3.5-flash-lite";
+const MODEL_FALLBACK_CHAIN = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.6-flash",
+] as const;
+const PER_MODEL_TIMEOUT_MS = 4_500;
 const requestsByIp = new Map<string, number[]>();
 
 type VerseData = {
@@ -82,7 +87,7 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
       thinkingConfig: {
         thinkingLevel: ThinkingLevel.MINIMAL, // Pengganti thinkingBudget untuk seri Gemini 3.5
       },
-
+      abortSignal: AbortSignal.timeout(PER_MODEL_TIMEOUT_MS),
     },
   });
 }
@@ -91,7 +96,7 @@ function generateVerses(ai: GoogleGenAI, model: string, query: string) {
 function normalizeCacheKey(query: string): string {
   const normalizedQuery = query.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
   return createHash("sha256")
-    .update(`${CACHE_VERSION}:${PRIMARY_MODEL}:${normalizedQuery}`)
+    .update(`${CACHE_VERSION}:${normalizedQuery}`)
     .digest("hex");
 }
 
@@ -120,13 +125,18 @@ function setCachedVerses(key: string, value: VerseData, now: number) {
   verseCache.set(key, { value, expiresAt: now + CACHE_TTL_MS });
 }
 
-// Mendeteksi error kuota Gemini agar model cadangan dapat digunakan.
-function isRateLimitError(error: unknown): boolean {
+// Membedakan error yang layak mencoba model berikutnya dari error konfigurasi atau respons fatal.
+function isRetryableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+
+  const status = "status" in error ? error.status : undefined;
+  const name = "name" in error ? error.name : undefined;
+
   return (
-    error !== null &&
-    typeof error === "object" &&
-    "status" in error &&
-    error.status === 429
+    status === 429 ||
+    status === 503 ||
+    name === "TimeoutError" ||
+    name === "AbortError"
   );
 }
 
@@ -264,17 +274,34 @@ async function executeVerseSearch(request: Request) {
 
     generation = (async (): Promise<VerseData> => {
       const ai = new GoogleGenAI({ apiKey });
+      const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY;
+      const fallbackAI =
+        fallbackKey && fallbackKey !== apiKey
+          ? new GoogleGenAI({ apiKey: fallbackKey })
+          : ai;
       let response;
+      let lastError: unknown;
 
-      try {
-        response = await generateVerses(ai, PRIMARY_MODEL, query);
-      } catch (error) {
-        if (!isRateLimitError(error)) throw error;
+      for (const [index, model] of MODEL_FALLBACK_CHAIN.entries()) {
+        try {
+          const modelAI = index === 0 ? ai : fallbackAI;
+          response = await generateVerses(modelAI, model, query);
+          break;
+        } catch (error) {
+          lastError = error;
+          if (!isRetryableError(error)) throw error;
 
-        const fallbackKey = process.env.GEMINI_FALLBACK_API_KEY || apiKey;
-        const fallbackAI =
-          fallbackKey === apiKey ? ai : new GoogleGenAI({ apiKey: fallbackKey });
-        response = await generateVerses(fallbackAI, "gemini-3.5-flash", query);
+          console.warn(
+            `[GeminiFallback] Model ${model} gagal/limit, mencoba model berikutnya...`,
+          );
+        }
+      }
+
+      if (!response) {
+        console.error("[GeminiFallback] Semua model cadangan gagal:", lastError);
+        throw new Error(
+          "Teman-teman lagi ramai mencari ayat nih. Tunggu sekitar 30 detik lalu coba cari lagi ya.",
+        );
       }
 
       if (!response.text) {
@@ -310,6 +337,16 @@ async function executeVerseSearch(request: Request) {
     );
   } catch (error) {
     console.error("Verse search failed:", error);
+    if (
+      error instanceof Error &&
+      error.message ===
+        "Teman-teman lagi ramai mencari ayat nih. Tunggu sekitar 30 detik lalu coba cari lagi ya."
+    ) {
+      return Response.json(
+        { error: error.message },
+        { status: 503 },
+      );
+    }
     return Response.json(
       { error: "Maaf, ayat belum bisa ditemukan sekarang. Coba lagi beberapa saat ya." },
       { status: 500 },
