@@ -69,7 +69,7 @@ export function VerseStoryTemplate({
 
         <div className={`flex items-center justify-between text-[24px] opacity-75 ${isCream ? "text-stone-500" : "text-slate-400"}`}>
           <span>Temukan ayat sesuai pergumulanmu</span>
-          <span>versemate.app</span>
+          <span>versemate.rakitlab.web.id</span>
         </div>
       </div>
     </div>

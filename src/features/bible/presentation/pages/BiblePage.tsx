@@ -124,7 +124,7 @@ export function BiblePage() {
               </div>
               <div className={`flex items-center justify-between text-[9px] opacity-75 ${storyTheme === "cream" ? "text-stone-500" : "text-slate-400"}`}>
                 <span>Temukan ayat sesuai pergumulanmu</span>
-                <span>versemate.app</span>
+                <span>versemate.rakitlab.web.id</span>
               </div>
             </div>
             {shareError && (
