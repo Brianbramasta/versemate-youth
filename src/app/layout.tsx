@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next"
+import { QueryProvider } from "@/src/shared/providers/QueryProvider";
 
 export const metadata: Metadata = {
   title: "VerseMate Youth — Pencari Ayat Sehari-hari",
@@ -10,7 +11,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className="h-full antialiased">
-      <body className="min-h-full">{children} <Analytics /></body>
+      <body className="min-h-full">
+        <QueryProvider>{children}</QueryProvider>
+        <Analytics />
+      </body>
       
     </html>
   );

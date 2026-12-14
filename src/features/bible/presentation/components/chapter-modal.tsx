@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
 import type { ChapterResponse } from "@/src/shared/lib/verse-types";
+import { BibleClientContainer } from "@/src/features/bible/di/BibleClientContainer";
 
 export type ChapterTarget = {
   bookSlug: string;
@@ -25,6 +28,17 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   const verseRefs = useRef(new Map<number, HTMLDivElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const chapterQuery = useQuery({
+    queryKey: ["chapter", target.bookSlug, activeChapter, retryCount],
+    queryFn: async ({ signal }) => {
+      const response = await BibleClientContainer.getChapter(
+        target.bookSlug,
+        activeChapter,
+        signal,
+      );
+      return response.data;
+    },
+  });
 
   const closeModal = useCallback(() => {
     if (isClosing) return;
@@ -58,31 +72,22 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadChapter() {
-      try {
-        const params = new URLSearchParams({
-          book: target.bookSlug,
-          chapter: String(activeChapter),
-        });
-        const response = await fetch(`/api/chapter?${params}`, {
-          signal: controller.signal,
-        });
-        const data: ChapterResponse & { error?: string } = await response.json();
-        if (!response.ok) throw new Error(data.error || "Pasal belum bisa dimuat.");
-        setChapter(data);
-      } catch (loadError) {
-        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
-        setError(loadError instanceof Error ? loadError.message : "Pasal belum bisa dimuat.");
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
-      }
+    if (chapterQuery.isSuccess) {
+      setChapter(chapterQuery.data);
+      setError("");
+      setIsLoading(false);
+    } else if (chapterQuery.isError) {
+      const message = axios.isAxiosError<{ error?: string }>(chapterQuery.error)
+        ? chapterQuery.error.response?.data?.error || "Pasal belum bisa dimuat."
+        : chapterQuery.error instanceof Error
+          ? chapterQuery.error.message
+          : "Pasal belum bisa dimuat.";
+      setError(message);
+      setIsLoading(false);
+    } else if (chapterQuery.isPending) {
+      setIsLoading(true);
     }
-
-    void loadChapter();
-    return () => controller.abort();
-  }, [target.bookSlug, activeChapter, retryCount]);
+  }, [chapterQuery.isSuccess, chapterQuery.isError, chapterQuery.isPending, chapterQuery.data, chapterQuery.error]);
 
   useEffect(() => {
     if (!chapter) return;

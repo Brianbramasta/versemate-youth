@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import axios from "axios";
 import {
   getDailyPromptSeed,
   getPersonalizedPrompts,
@@ -9,6 +11,7 @@ import {
 } from "@/src/shared/lib/prompt-pool";
 import type { SearchHistoryItem, Verse } from "@/src/shared/lib/verse-types";
 import { parseBibleReference } from "@/src/shared/lib/bible-reference";
+import { BibleClientContainer } from "@/src/features/bible/di/BibleClientContainer";
 
 function normalizeVerse(value: unknown): Verse | null {
   if (
@@ -80,6 +83,12 @@ export function useVerseSearch() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [promptSeed, setPromptSeed] = useState(0);
   const requestInProgress = useRef(false);
+  const searchMutation = useMutation({
+    mutationFn: async (searchText: string) => {
+      const response = await BibleClientContainer.searchVerses(searchText);
+      return response.data;
+    },
+  });
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -127,16 +136,7 @@ export function useVerseSearch() {
     setVerses([]);
 
     try {
-      const response = await fetch("/api/search-verse", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmedQuery }),
-      });
-      const data: { verses?: Verse[]; error?: string } = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Ada kendala saat mencari ayat. Coba lagi ya.");
-      }
+      const data = await searchMutation.mutateAsync(trimmedQuery);
 
       if (!Array.isArray(data.verses) || data.verses.length !== 3) {
         throw new Error("Jawaban belum lengkap. Coba cari sekali lagi ya.");
@@ -153,7 +153,10 @@ export function useVerseSearch() {
       saveSearchHistory(trimmedQuery, normalizedVerses);
     } catch (requestError) {
       setError(
-        requestError instanceof Error
+        axios.isAxiosError<{ error?: string }>(requestError)
+          ? requestError.response?.data?.error ||
+            "Ada kendala saat mencari ayat. Coba lagi ya."
+          : requestError instanceof Error
           ? requestError.message
           : "Koneksi sedang bermasalah. Coba lagi beberapa saat ya.",
       );

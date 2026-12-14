@@ -20,11 +20,15 @@ versemate-youth/
 │   │   └── bible/
 │   │       ├── index.ts
 │   │       ├── server.ts
-│   │       ├── chapter-server.ts
 │   │       ├── presentation/
 │   │       │   ├── components/
 │   │       │   ├── hooks/
 │   │       │   └── pages/
+│   │       ├── domain/
+│   │       │   ├── entities/
+│   │       │   ├── repositories/
+│   │       │   └── usecases/
+│   │       ├── di/
 │   │       └── data/
 │   │           ├── sources/
 │   │           │   ├── bible-data.ts
@@ -100,3 +104,6 @@ versemate-youth/
 - Pertahankan metadata terstruktur agar komponen frontend tidak perlu parsing referensi secara manual.
 - Pisahkan Route Handler tipis dari helper data dan logika lintas batas jika ukuran route bertambah.
 - Dataset Alkitab bersifat lokal dan statis; jangan menambah panggilan external untuk teks ayat pada fitur pasal.
+- Letakkan komponen dan logika React Hooks pada `presentation/`; UI route tidak boleh memiliki logika bisnis.
+- Gunakan Axios melalui `src/infrastructure/api/apiClient.ts` dan DI client untuk panggilan HTTP.
+- Gunakan TanStack Query untuk query, mutation, loading, cache, dan retry pada data async client.

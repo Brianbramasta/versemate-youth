@@ -1,5 +1,5 @@
-import { getChapter } from "@/src/features/bible/chapter-server";
+import { getChapterServerUseCase } from "@/src/features/bible/server";
 
 export async function GET(request: Request) {
-  return getChapter(request);
+  return getChapterServerUseCase.execute(request);
 }
