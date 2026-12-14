@@ -46,7 +46,8 @@ Dokumen ini merangkum perubahan nyata yang telah diimplementasikan pada sistem d
 ### Konfigurasi Gemini
 
 - Menggunakan model utama `gemini-3.5-flash-lite`.
-- Menambah fallback ke `gemini-3.5-flash` saat model utama mengembalikan error quota/rate-limit `429`.
+- Menambah sequential fallback ke `gemini-2.5-flash` dan `gemini-2.5-flash-lite` saat model sebelumnya mengembalikan `429`, `503`, atau timeout 4.5 detik.
+- Menghapus nama model spesifik dari cache key agar hasil model fallback dapat dipakai ulang.
 - Mendukung API key cadangan melalui `GEMINI_FALLBACK_API_KEY`.
 - Membatasi konteks dan ilustrasi masing-masing maksimal 20 kata.
 - Membatasi keluaran menjadi 1024 token.
