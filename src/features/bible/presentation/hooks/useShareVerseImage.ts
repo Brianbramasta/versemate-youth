@@ -4,14 +4,19 @@ import { useRef, useState } from "react";
 import { elementToPngBlob } from "@/src/infrastructure/media/imageGenerator";
 import type { Verse } from "@/src/shared/lib/verse-types";
 
+export type StoryTheme = "dark" | "cream";
+
 export function useShareVerseImage() {
   const templateRef = useRef<HTMLDivElement | null>(null);
   const [activeVerse, setActiveVerse] = useState<Verse | null>(null);
+  const [storyTheme, setStoryTheme] = useState<StoryTheme>("dark");
+  const [showReflection, setShowReflection] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [shareError, setShareError] = useState("");
 
   function previewVerse(verse: Verse) {
     setShareError("");
+    setShowReflection(true);
     setActiveVerse(verse);
   }
 
@@ -96,6 +101,10 @@ export function useShareVerseImage() {
 
   return {
     activeVerse,
+    storyTheme,
+    setStoryTheme,
+    showReflection,
+    setShowReflection,
     templateRef,
     isGenerating,
     shareError,

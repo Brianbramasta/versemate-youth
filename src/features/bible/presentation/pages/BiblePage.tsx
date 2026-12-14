@@ -15,6 +15,10 @@ export function BiblePage() {
   const [selectedChapter, setSelectedChapter] = useState<ChapterTarget | null>(null);
   const {
     activeVerse,
+    storyTheme,
+    setStoryTheme,
+    showReflection,
+    setShowReflection,
     templateRef,
     isGenerating,
     shareError,
@@ -70,7 +74,12 @@ export function BiblePage() {
           onPreview={previewVerse}
         />
       )}
-      <VerseStoryTemplate verse={activeVerse} templateRef={templateRef} />
+      <VerseStoryTemplate
+        verse={activeVerse}
+        templateRef={templateRef}
+        theme={storyTheme}
+        showReflection={showReflection}
+      />
       {activeVerse && (
         <div
           role="dialog"
@@ -83,27 +92,33 @@ export function BiblePage() {
         >
           <div className="flex max-h-[94vh] w-full max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-4 shadow-2xl">
             <div
-              className="flex aspect-[9/16] w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 px-[8%] py-[13%] text-white"
+              className={`flex aspect-[9/16] w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-xl px-[8%] pt-[13%] pb-[10%] ${
+                storyTheme === "cream"
+                  ? "bg-[#FAF7F2] text-[#292524]"
+                  : "bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white"
+              }`}
             >
               <div className="flex items-center gap-2 opacity-80">
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                <span className={`h-2 w-2 rounded-full ${storyTheme === "cream" ? "bg-amber-700" : "bg-amber-400"}`} />
+                <span className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${storyTheme === "cream" ? "text-amber-800" : "text-amber-200"}`}>
                   VerseMate Youth
                 </span>
               </div>
               <div className="my-auto space-y-4">
-                <p className={`font-serif leading-[1.5] text-slate-50 ${activeVerse.text.length > 260 ? "text-[14px]" : "text-[17px]"}`}>
+                <p className={`font-serif leading-[1.5] ${storyTheme === "cream" ? "text-[#292524]" : "text-slate-50"} ${activeVerse.text.length > 260 ? "text-[14px]" : "text-[17px]"}`}>
                   &ldquo;{activeVerse.text}&rdquo;
                 </p>
-                <div className="flex items-center justify-between border-t border-white/15 pt-3">
-                  <span className="text-[15px] font-bold text-amber-300">{activeVerse.reference}</span>
-                  <span className="rounded-full bg-white/10 px-2 py-1 text-[10px] text-slate-200">TB</span>
+                <div className={`flex items-center justify-between border-t pt-3 ${storyTheme === "cream" ? "border-stone-300" : "border-white/15"}`}>
+                  <span className={`text-[15px] font-bold ${storyTheme === "cream" ? "text-amber-800" : "text-amber-300"}`}>{activeVerse.reference}</span>
+                  <span className={`rounded-full px-2 py-1 text-[10px] ${storyTheme === "cream" ? "bg-stone-200 text-stone-700" : "bg-white/10 text-slate-200"}`}>TB</span>
                 </div>
-                <p className="text-[12px] italic leading-[1.5] text-slate-300">
-                  {activeVerse.practical_illustration}
-                </p>
+                {showReflection && activeVerse.practical_illustration && (
+                  <p className={`pt-1 text-[12px] italic leading-[1.5] ${storyTheme === "cream" ? "text-stone-600" : "text-slate-300"}`}>
+                    {activeVerse.practical_illustration}
+                  </p>
+                )}
               </div>
-              <div className="flex items-center justify-between text-[9px] text-slate-400 opacity-75">
+              <div className={`flex items-center justify-between text-[9px] opacity-75 ${storyTheme === "cream" ? "text-stone-500" : "text-slate-400"}`}>
                 <span>Temukan ayat sesuai pergumulanmu</span>
                 <span>versemate.app</span>
               </div>
@@ -113,6 +128,53 @@ export function BiblePage() {
                 {shareError}
               </p>
             )}
+            <div className="flex w-full items-center justify-between rounded-xl border border-stone-200 px-3 py-2.5">
+              <span className="text-sm font-medium text-stone-700">
+                Sertakan refleksi singkat
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Sertakan refleksi singkat"
+                aria-checked={showReflection}
+                onClick={() => setShowReflection((current) => !current)}
+                className={`relative h-7 w-12 rounded-full transition ${
+                  showReflection ? "bg-amber-700" : "bg-stone-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition ${
+                    showReflection ? "left-6" : "left-1"
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={storyTheme === "dark"}
+                onClick={() => setStoryTheme("dark")}
+                className={`rounded-lg border px-3 py-2 text-sm font-medium ${
+                  storyTheme === "dark"
+                    ? "border-slate-800 bg-slate-800 text-white"
+                    : "border-stone-300 text-stone-600"
+                }`}
+              >
+                Gelap
+              </button>
+              <button
+                type="button"
+                aria-pressed={storyTheme === "cream"}
+                onClick={() => setStoryTheme("cream")}
+                className={`rounded-lg border px-3 py-2 text-sm font-medium ${
+                  storyTheme === "cream"
+                    ? "border-amber-800 bg-[#FAF7F2] text-amber-900"
+                    : "border-stone-300 text-stone-600"
+                }`}
+              >
+                Warm Cream
+              </button>
+            </div>
             <div className="flex w-full gap-2">
               <button
                 type="button"

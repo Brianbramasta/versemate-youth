@@ -7,4 +7,5 @@ export { VerseResults } from "@/src/features/bible/presentation/components/verse
 export { VerseStoryTemplate } from "@/src/features/bible/presentation/components/VerseStoryTemplate";
 export { useVerseSearch } from "@/src/features/bible/presentation/hooks/use-verse-search";
 export { useShareVerseImage } from "@/src/features/bible/presentation/hooks/useShareVerseImage";
+export type { StoryTheme } from "@/src/features/bible/presentation/hooks/useShareVerseImage";
 export { BiblePage } from "@/src/features/bible/presentation/pages/BiblePage";
