@@ -56,15 +56,15 @@ export function VerseResults({
                   highlightVerses: verse.highlightVerses,
                 })
               }
-              className="rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
+              className="w-full md:w-fit rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100"
             >
               Baca Pasal {verse.chapter}
             </button>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-no-wrap md:flex-wrap items-center gap-2 w-full md:w-fit">
               <button
                 type="button"
                 onClick={() => onCopy(verse, index)}
-                className={`rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium transition hover:border-stone-300 hover:bg-stone-100 ${
+                className={`w-full md:w-fit rounded-lg border border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-medium transition hover:border-stone-300 hover:bg-stone-100 ${
                   copiedIndex === index ? "text-amber-900" : "text-stone-700"
                 }`}
               >
@@ -77,7 +77,7 @@ export function VerseResults({
               <button
                 type="button"
                 onClick={() => onPreview(verse)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
+                className="w-full md:w-fit inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-amber-800"
               >
                 <svg
                   aria-hidden="true"
