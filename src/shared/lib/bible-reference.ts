@@ -18,7 +18,7 @@ const BOOK_NAMES_PATTERN = Array.from(
   .join("|");
 
 const INLINE_CROSS_REF_REGEX = new RegExp(
-  `\\s*(?:${BOOK_NAMES_PATTERN})\\.?(?:\\s+)\\d+[.:]\\d+(?:\\s*[-–—]\\s*\\d+)?(?:\\s+\\d+)?`,
+  `\\s*(?:${BOOK_NAMES_PATTERN})\\.?(?:\\s+)\\d+[.:]\\d+(?:\\s*[-–—]\\s*\\d+(?:[.:]\\d+)?)?(?:\\s+\\d+)?`,
   "g",
 );
 
@@ -26,6 +26,7 @@ export function cleanBibleVerseText(text: string): string {
   return text
     .replace(/[/*]/g, "")
     .replace(INLINE_CROSS_REF_REGEX, "")
+    .replace(/\.[\d]+(?:[-–—][\d]+[.:]?[\d]*)?(?:\s+\d+)?\s*$/, "")
     .replace(/\s+/g, " ")
     .replace(/""+/g, '"')
     .trim();
