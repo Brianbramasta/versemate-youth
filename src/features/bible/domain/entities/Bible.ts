@@ -18,3 +18,8 @@ export type Chapter = {
     text: string;
   }[];
 };
+
+export type VerseSearchResult = {
+  verses: Verse[];
+  fromCache?: boolean;
+};

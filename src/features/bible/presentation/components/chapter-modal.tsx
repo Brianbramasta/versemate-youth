@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-import { BibleClientContainer } from "@/src/features/bible/di/BibleClientContainer";
+import { getChapterClientUseCase } from "@/src/features/bible/di/BibleClientContainer";
 
 export type ChapterTarget = {
   bookSlug: string;
@@ -26,23 +25,21 @@ export function ChapterModal({ target, onClose }: ChapterModalProps) {
   const closeTimerRef = useRef<number | null>(null);
   const chapterQuery = useQuery({
     queryKey: ["chapter", target.bookSlug, activeChapter, retryCount],
-    queryFn: async ({ signal }) => {
-      const response = await BibleClientContainer.getChapter(
+    queryFn: async () => {
+      const chapter = await getChapterClientUseCase.execute(
         target.bookSlug,
         activeChapter,
-        signal,
       );
-      return response.data;
+      if (!chapter) throw new Error("Pasal belum bisa dimuat.");
+      return chapter;
     },
   });
   const chapter = chapterQuery.data ?? null;
   const isLoading = chapterQuery.isPending || chapterQuery.isFetching;
   const error = chapterQuery.isError
-    ? axios.isAxiosError<{ error?: string }>(chapterQuery.error)
-      ? chapterQuery.error.response?.data?.error || "Pasal belum bisa dimuat."
-      : chapterQuery.error instanceof Error
-        ? chapterQuery.error.message
-        : "Pasal belum bisa dimuat."
+    ? chapterQuery.error instanceof Error
+      ? chapterQuery.error.message
+      : "Pasal belum bisa dimuat."
     : "";
 
   const closeModal = useCallback(() => {
