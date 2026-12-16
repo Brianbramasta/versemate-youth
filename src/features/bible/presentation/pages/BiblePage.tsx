@@ -33,6 +33,7 @@ export function BiblePage() {
     verses,
     loading,
     error,
+    retrySecondsLeft,
     copiedIndex,
     copyErrorIndex,
     searchHistory,
@@ -59,6 +60,7 @@ export function BiblePage() {
       <SearchForm
         query={query}
         loading={loading}
+        retrySecondsLeft={retrySecondsLeft}
         quickPrompts={quickPrompts}
         onQueryChange={setQuery}
         onSubmit={searchVerses}
@@ -66,7 +68,11 @@ export function BiblePage() {
       />
       {loading && <LoadingVerses />}
       {error && !loading && (
-        <SearchError error={error} onRetry={() => void searchVerses()} />
+        <SearchError
+          error={error}
+          retrySecondsLeft={retrySecondsLeft}
+          onRetry={() => void searchVerses()}
+        />
       )}
       {!loading && verses.length > 0 && (
         <VerseResults

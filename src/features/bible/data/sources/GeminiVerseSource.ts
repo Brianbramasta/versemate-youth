@@ -7,6 +7,7 @@ import {
   readBibleChapter,
   readBibleVerseRange,
 } from "@/src/features/bible/data/sources/bible-data";
+import { VERSE_SEARCH_BUSY_MESSAGE } from "@/src/features/bible/domain/search-error";
 
 // Batas pemanggilan Gemini dan ukuran cache per proses server.
 const RATE_LIMIT = 20;
@@ -238,6 +239,16 @@ async function executeVerseSearch(request: Request) {
     return Response.json({ error: "Ceritamu terlalu panjang. Maksimal 250 karakter ya." }, { status: 400 });
   }
 
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.VERSE_SEARCH_DEBUG_MODE === "true"
+  ) {
+    return Response.json(
+      { error: VERSE_SEARCH_BUSY_MESSAGE },
+      { status: 503 },
+    );
+  }
+
   const cacheKey = normalizeCacheKey(query);
   const cachedResult = getCachedVerses(cacheKey, Date.now());
   if (cachedResult) {
@@ -299,9 +310,7 @@ async function executeVerseSearch(request: Request) {
 
       if (!response) {
         console.error("[GeminiFallback] Semua model cadangan gagal:", lastError);
-        throw new Error(
-          "Teman-teman lagi ramai mencari ayat nih. Tunggu sekitar 30 detik lalu coba cari lagi ya.",
-        );
+        throw new Error(VERSE_SEARCH_BUSY_MESSAGE);
       }
 
       if (!response.text) {
@@ -339,8 +348,7 @@ async function executeVerseSearch(request: Request) {
     console.error("Verse search failed:", error);
     if (
       error instanceof Error &&
-      error.message ===
-        "Teman-teman lagi ramai mencari ayat nih. Tunggu sekitar 30 detik lalu coba cari lagi ya."
+      error.message === VERSE_SEARCH_BUSY_MESSAGE
     ) {
       return Response.json(
         { error: error.message },

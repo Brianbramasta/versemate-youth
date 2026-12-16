@@ -6,6 +6,7 @@ import type { PromptItem } from "@/src/shared/lib/prompt-pool";
 type SearchFormProps = {
   query: string;
   loading: boolean;
+  retrySecondsLeft: number;
   quickPrompts: PromptItem[];
   onQueryChange: (query: string) => void;
   onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
@@ -15,6 +16,7 @@ type SearchFormProps = {
 export function SearchForm({
   query,
   loading,
+  retrySecondsLeft,
   quickPrompts,
   onQueryChange,
   onSubmit,
@@ -75,10 +77,14 @@ export function SearchForm({
 
       <button
         type="submit"
-        disabled={!query.trim() || loading}
+        disabled={!query.trim() || loading || retrySecondsLeft > 0}
         className="mt-5 w-full rounded-xl bg-amber-800 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-amber-900 active:bg-amber-950 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {loading ? "Mencari..." : "Cari Ayat untukku"}
+        {loading
+          ? "Mencari..."
+          : retrySecondsLeft > 0
+            ? `Coba lagi dalam ${retrySecondsLeft} detik`
+            : "Cari Ayat untukku"}
       </button>
     </form>
   );
